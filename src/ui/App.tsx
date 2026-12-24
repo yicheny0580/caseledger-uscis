@@ -172,7 +172,10 @@ export function App({ found, signOut }: Props) {
     const minutes = prefs.interval
     if (![15, 30, 60].includes(minutes)) return
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') refreshAll()
+      if (document.visibilityState !== 'visible') return
+      for (const row of latest.current.all) {
+        if (!row.archived && row.detail.error !== 'restricted') void queue.run(row.id)
+      }
     }, minutes * 60000)
     return () => clearInterval(timer)
   }, [prefs.interval, queue])

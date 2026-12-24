@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.3
+
+- Updated the README disclaimer to state explicitly that CaseLens is an unofficial project not affiliated with, endorsed by, or sponsored by USCIS or DHS.
+- Strengthened the **Add case** guidance to instruct users to enter only receipts belonging to their own signed-in account.
+- Stopped querying status and document endpoints or running scheduled background checks for a receipt after USCIS returns a receipt-specific `401` or `403` access denial while the account remains signed in, and clarified the access-denied message in the case view.
+
 ## 2.0.2
 
 - The timeline now shows only office changes. The first reported office stays on the case without creating a timeline entry. The Offices filter counts changes only, and adding a missing name or code no longer triggers a change alert.

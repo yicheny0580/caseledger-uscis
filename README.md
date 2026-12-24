@@ -4,7 +4,7 @@ One userscript for the signed-in [USCIS account page](https://my.uscis.gov/accou
 
 > **Disclaimer**
 >
-> This project is intended for educational and personal learning purposes only. Use at your own risk. Always refer to your official USCIS notices for accurate case information and instructions.
+> CaseLens is an unofficial project and is not affiliated with, endorsed by, or sponsored by USCIS or DHS. This project is intended for educational and personal learning purposes only. Use at your own risk. Always refer to your official USCIS notices for accurate case information and instructions.
 
 ![CaseLens showing a synthetic case and its notices](docs/screenshots/case.png)
 
@@ -17,7 +17,7 @@ One userscript for the signed-in [USCIS account page](https://my.uscis.gov/accou
 1. Install a userscript manager you trust. Disable any older CaseLens installation before installing v2. The new database starts empty. Old local data is left untouched.
 2. From this fork’s [releases](https://github.com/yicheny0580/uscis-caselens/releases), select a **v2** release and open `caselens.user.js`. If v2 is not published yet, build it locally below and open the generated file in your manager. Check the account-page match and the update URL before accepting.
 3. Sign in at my.uscis.gov and visit your cases. By default, CaseLens saves every receipt it finds in the account list or visible case labels and checks new cases one at a time. This works even with the panel closed. Cases on additional pages are picked up when those pages load.
-4. Click **CaseLens** or press **Alt+U** to see your cases. Escape closes the panel. If a case is missing, use **Add case** and enter a receipt from your own account. Some paper cases have limited data online.
+4. Click **CaseLens** or press **Alt+U** to see your cases. Escape closes the panel. If a case is missing, use **Add case** and enter only a receipt belonging to your own signed-in account. Some paper cases have limited data online.
 
 The script runs on the account page, using that page’s session. There is no separate extension, service, server, password prompt or background process. The published developer API uses different credentials and a different schema. [See the field comparison](docs/API-SCHEMA.md).
 

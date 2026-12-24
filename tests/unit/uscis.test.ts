@@ -88,3 +88,53 @@ it('fails closed on HTML sign-in and stops requests', async () => {
   await expect(readCase(receipt, signal)).rejects.toBeInstanceOf(SignedOut)
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+it('stops querying status and documents when detail returns 401 or 403 for a signed-in session', async () => {
+  for (const status of [401, 403]) {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status }))
+      .mockResolvedValueOnce(Response.json({ data: [] }))
+    vi.stubGlobal('fetch', fetch)
+    const { raw, readings } = await readCase(receipt, signal)
+    expect(raw).toEqual({})
+    expect(readings).toEqual({
+      detail: { ok: false, error: 'restricted' },
+      status: { ok: false, error: 'restricted' },
+      documents: { ok: false, error: 'restricted' },
+    })
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      `${origin}/account/case-service/api/cases/${receipt}`,
+      `${origin}/account/case-service/api/cases`,
+    ])
+  }
+})
+it('still queries documents when detail succeeds and only status is restricted', async () => {
+  const data = sample()
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ data: data.detail }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }))
+    .mockResolvedValueOnce(Response.json({ data: [] }))
+    .mockResolvedValueOnce(Response.json({ data: [] }))
+  vi.stubGlobal('fetch', fetch)
+  const { readings } = await readCase(receipt, signal)
+  expect(readings.detail.ok).toBe(true)
+  expect(readings.status).toEqual({ ok: false, error: 'restricted' })
+  expect(readings.documents).toEqual({ ok: true, value: [] })
+  expect(fetch).toHaveBeenCalledTimes(4)
+})
+it('skips documents when detail is unavailable and status is restricted', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }))
+    .mockResolvedValueOnce(Response.json({ data: [] }))
+  vi.stubGlobal('fetch', fetch)
+  const { readings } = await readCase(receipt, signal)
+  expect(readings).toEqual({
+    detail: { ok: false, error: 'unavailable' },
+    status: { ok: false, error: 'restricted' },
+    documents: { ok: false, error: 'restricted' },
+  })
+  expect(fetch).toHaveBeenCalledTimes(3)
+})

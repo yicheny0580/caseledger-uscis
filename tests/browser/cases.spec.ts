@@ -234,14 +234,18 @@ test('untrusted response markup stays text and privacy mode conceals it everywhe
 })
 
 for (const code of [401, 403]) {
-  test(`a case-specific ${code} keeps receipt controls when the account remains signed in`, async ({
+  test(`a case-specific ${code} stops further receipt requests and keeps controls when signed in`, async ({
     site,
   }) => {
     await site.open()
     site.codes = { detail: code, status: code, documents: code }
     await site.add()
     await expect(site.button('Retry')).toBeEnabled()
+    await expect(site.ui.getByText(/does not have access to this receipt/)).toBeVisible()
     expect(site.calls.filter((x) => x.endsWith('/cases'))).toHaveLength(2)
+    expect(site.calls.some((x) => x.includes('/case_status/') || x.endsWith('/documents'))).toBe(
+      false,
+    )
     await site.remove()
     await expect(site.ui.getByText('Your case list is empty')).toBeVisible()
   })

@@ -14,7 +14,7 @@ import { Timeline } from './Timeline'
 
 const reasons: Record<Failure, [string, string]> = {
   unavailable: ['Unavailable for this receipt', 'No disponible para este recibo'],
-  restricted: ['Access unavailable', 'Sin acceso'],
+  restricted: ['Access denied for this account', 'Sin acceso en esta cuenta'],
   network: ['Connection or service error', 'Error de conexión o servicio'],
   busy: [
     'Rate limited · wait before retrying',
@@ -444,10 +444,15 @@ export function Case({
             <div>
               <h3>{t('Could not retrieve this case', 'No se pudo obtener el caso')}</h3>
               <p>
-                {t(
-                  'Check the receipt number or try again later. You can remove this entry without affecting your USCIS case.',
-                  'Revise el número de recibo o inténtelo más tarde. Puede eliminar esta entrada sin afectar su caso de USCIS.',
-                )}
+                {row.detail.error === 'restricted'
+                  ? t(
+                      'This signed-in account does not have access to this receipt. Only add receipts from your own account, or remove this entry without affecting USCIS.',
+                      'Esta cuenta no tiene acceso a este recibo. Agregue solo recibos de su propia cuenta, o elimine esta entrada sin afectar a USCIS.',
+                    )
+                  : t(
+                      'Check the receipt number or try again later. You can remove this entry without affecting your USCIS case.',
+                      'Revise el número de recibo o inténtelo más tarde. Puede eliminar esta entrada sin afectar su caso de USCIS.',
+                    )}
               </p>
             </div>
           </div>

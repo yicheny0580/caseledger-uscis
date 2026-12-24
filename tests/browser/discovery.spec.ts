@@ -110,6 +110,9 @@ test('the manual form needs only a receipt and explains the optional fields', as
   await site.button('Add case').click()
   const form = site.ui.locator('form')
   await expect(form.locator('input:visible')).toHaveCount(1)
+  await expect(form.getByLabel('Receipt number')).toHaveAccessibleDescription(
+    /own signed-in account/,
+  )
   await form.getByLabel('Receipt number').fill(receipt)
   await form.getByText('Labels & reminder').click()
   await expect(form.getByLabel('Nickname')).toHaveAccessibleDescription(/form number/)

@@ -128,18 +128,21 @@ export async function readCase(receipt: string, signal: AbortSignal) {
     documents: `cases/${n}/documents`,
   }
   let busy = false
+  let restricted = false
   let checkedSession = false
   async function get<K extends Source>(key: K): Promise<Result<Sections[K]>> {
     if (busy) return failed('busy')
+    if (restricted) return failed('restricted')
     const result = await request(paths[key], signal)
     if (!result.ok) {
       // A denial may apply to this receipt alone. Verify the session before
-      // either continuing the refresh or taking the panel down.
+      // either stopping this receipt's checks or taking the panel down.
       if (result.error === 'restricted' && !checkedSession) {
         await session(signal)
         checkedSession = true
       }
       busy = result.error === 'busy'
+      if (result.error === 'restricted' && (key === 'detail' || !raw.detail)) restricted = true
       return result
     }
     if (

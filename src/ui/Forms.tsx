@@ -119,8 +119,8 @@ export function Editor({
             </div>
             <small id="receipt-help">
               {t(
-                'Use a receipt from your own account. Some paper cases are unavailable online.',
-                'Use un recibo de su cuenta. Algunos casos en papel no están disponibles en línea.',
+                'Only enter receipts belonging to your own signed-in account. Do not look up other people’s cases. Some paper cases are unavailable online.',
+                'Ingrese únicamente recibos que pertenezcan a su propia cuenta iniciada. No consulte casos de otras personas. Algunos casos en papel no están disponibles en línea.',
               )}
             </small>
           </div>

@@ -484,3 +484,75 @@ it('preserves a status supplied with only text, a date or a code when the title 
   expect(rows.some((r) => r.kind === 'status')).toBe(false)
   expect(rows.find((r) => r.kind === 'office')?.description).toBe('NBC')
 })
+
+it('orders each event by its latest valid USCIS activity and preserves its actual occurrence', () => {
+  const occurred = '2026-01-02T10:00:00Z'
+  const recorded = '2026-01-10T01:30:00Z'
+  const updated = '2026-01-12T02:00:00Z'
+  const events = [
+    {
+      eventCode: 'A',
+      eventTimestamp: occurred,
+      createdAtTimestamp: occurred,
+      updatedAtTimestamp: occurred,
+    },
+    { eventCode: 'B', eventTimestamp: '2026-01-07' },
+    {
+      eventCode: 'C',
+      eventTimestamp: occurred,
+      createdAtTimestamp: recorded,
+      updatedAtTimestamp: '2026-01-09T20:30:00-05:00',
+    },
+    {
+      eventCode: 'D',
+      eventTimestamp: occurred,
+      createdAtTimestamp: recorded,
+      updatedAtTimestamp: updated,
+    },
+    {
+      eventCode: 'E',
+      eventTimestamp: '2026-01-08',
+      updatedAtTimestamp: 'invalid',
+      updatedAt: '2026-01-06',
+    },
+    { eventCode: 'F', eventTimestamp: 'invalid', updatedAtTimestamp: '2026-01-09' },
+    { eventCode: 'G' },
+  ]
+  const rows = timeline(start(read({ events })), 'en').filter((row) => row.kind === 'event')
+  expect(rows.map((row) => [row.code, row.eventTimes?.map((t) => t.kind)])).toEqual([
+    ['D', ['updated', 'recorded', 'date']],
+    ['C', ['recordedAndUpdated', 'date']],
+    ['F', ['updated']],
+    ['E', ['date', 'updated']],
+    ['B', ['date']],
+    ['A', ['date']],
+    ['G', []],
+  ])
+  expect(rows[0]?.date).toBe(occurred)
+  expect(rows[0]?.eventTimes?.map((t) => t.value)).toEqual([updated, recorded, occurred])
+  expect(rows[1]?.fields).toContainEqual({
+    key: 'updatedAtTimestamp',
+    after: events[2]!.updatedAtTimestamp,
+  })
+})
+
+it('distinguishes the event description from a status title matched by code', () => {
+  const rows = timeline(
+    start(
+      read({
+        events: [
+          { eventCode: 'FTA0', eventDescription: 'A description supplied with this event' },
+          { eventCode: 'FTA0' },
+        ],
+      }),
+    ),
+    'en',
+  ).filter((r) => r.kind === 'event')
+  expect(rows[0]?.title).toBe('A description supplied with this event')
+  expect(rows[0]?.titleSource).toBeUndefined()
+  expect(rows[1]).toMatchObject({
+    type: 'Event',
+    titleSource: 'status',
+    title: sample().status.statusTitle,
+  })
+})

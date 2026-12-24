@@ -13,6 +13,12 @@ import {
 import type { StatusRecord } from './schema'
 import { language } from './summary'
 
+export type EventTime = {
+  kind: 'date' | 'recorded' | 'updated' | 'recordedAndUpdated'
+  value: string
+  at: number
+}
+
 export type TimelineRow = {
   kind:
     | 'status'
@@ -30,6 +36,8 @@ export type TimelineRow = {
   code?: string | null
   recorded?: DateValue
   updated?: DateValue
+  eventTimes?: EventTime[]
+  titleSource?: 'status' | 'dictionary'
   firstSeenAt?: number
   previous?: boolean
   office?: string
@@ -44,12 +52,26 @@ function bestDate(...values: DateValue[]) {
   return values.find((value) => parseDate(value)) || values.find(Boolean)
 }
 
+// Keep the event date distinct from later activity on its record. Equal
+// timestamps represent a single instant, even if their UTC offsets differ.
+function eventTimes(dates: Pick<TimelineRow, 'date' | 'recorded' | 'updated'>) {
+  const times = new Map<number, EventTime>()
+  for (const kind of ['date', 'recorded', 'updated'] as const) {
+    const value = dates[kind]
+    const at = parseDate(value)?.date.getTime()
+    if (!value || at == null) continue
+    const same = times.get(at)
+    if (!same) times.set(at, { kind, value, at })
+    else if (same.kind === 'recorded' && kind === 'updated') same.kind = 'recordedAndUpdated'
+  }
+  return [...times.values()].sort((a, b) => b.at - a.at)
+}
+
 function time(row: TimelineRow) {
   return (
     row.observedAt ??
+    row.eventTimes?.[0]?.at ??
     parseDate(row.date)?.date.getTime() ??
-    parseDate(row.recorded)?.date.getTime() ??
-    parseDate(row.updated)?.date.getTime() ??
     row.firstSeenAt ??
     Number.NEGATIVE_INFINITY
   )
@@ -106,26 +128,31 @@ export function timeline(entry: Entry, lang: Locale): TimelineRow[] {
     const titles = descriptions.get(code)
     const known = titles?.size === 1 ? titles.values().next().value : undefined
     const definition = Object.hasOwn(meanings, code) ? meanings[code] : null
+    const dates = {
+      date: bestDate(e.eventTimestamp, e.eventDateTime),
+      recorded: bestDate(e.createdAtTimestamp, e.createdAt),
+      updated: bestDate(e.updatedAtTimestamp, e.updatedAt),
+    }
     rows.push({
       kind: 'event',
-      type: e.eventDescription
-        ? t('Event', 'Evento')
+      type: t('Event', 'Evento'),
+      titleSource: e.eventDescription
+        ? undefined
         : known
-          ? t('Event · case wording', 'Evento · texto del caso')
+          ? 'status'
           : definition
-            ? t('Event · NIEM definition', 'Evento · definición NIEM')
-            : t('Event', 'Evento'),
+            ? 'dictionary'
+            : undefined,
       title:
         e.eventDescription ||
         known ||
         definition ||
         t('Untranslated event', 'Evento sin traducción'),
-      date: bestDate(e.eventTimestamp, e.eventDateTime),
+      ...dates,
+      eventTimes: eventTimes(dates),
       firstSeenAt,
       previous: !!entry.detail.error || index >= (d?.events?.length ?? 0),
       code,
-      recorded: bestDate(e.createdAtTimestamp, e.createdAt),
-      updated: bestDate(e.updatedAtTimestamp, e.updatedAt),
       office: officeLabel(e),
       fields: fieldsOf(undefined, e),
     })

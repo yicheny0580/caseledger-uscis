@@ -18,6 +18,24 @@ type Page = 'home' | 'case' | 'add' | 'edit' | 'remove' | 'settings' | 'erase' |
 type Alert = 'storage' | 'busy'
 type Props = { found: string[]; signOut: () => void }
 
+// WebKit can scroll the page behind a modal when a wheel gesture starts on
+// the header. Remove our rule on close or unmount without editing page styles.
+function lockPageScroll() {
+  const root = document.scrollingElement ?? document.documentElement
+  const gutter =
+    document.documentElement.clientWidth < window.innerWidth
+      ? 'scrollbar-gutter: stable !important;'
+      : ''
+  const style = document.createElement('style')
+  style.textContent = `${root === document.body ? 'body' : ':root'} {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    ${gutter}
+  }`
+  document.head.append(style)
+  return () => style.remove()
+}
+
 function useTheme(preference: Preferences['theme']) {
   const [system] = useState(() => window.matchMedia('(prefers-color-scheme: dark)'))
   const [dark, setDark] = useState(system.matches)
@@ -160,10 +178,10 @@ export function App({ found, signOut }: Props) {
   }, [prefs.interval, queue])
 
   useLayoutEffect(() => {
-    if (open) {
-      setNow(new Date())
-      dialog.current?.showModal()
-    } else dialog.current?.close()
+    if (!open) return dialog.current?.close()
+    setNow(new Date())
+    dialog.current?.showModal()
+    return lockPageScroll()
   }, [open])
   useEffect(() => {
     if (!open) return
@@ -173,7 +191,7 @@ export function App({ found, signOut }: Props) {
   useLayoutEffect(() => {
     if (!open) return
     main.current?.scrollTo(0, 0)
-    main.current?.focus()
+    main.current?.focus({ preventScroll: true })
   }, [open, page, active])
 
   function write(p: Promise<unknown>) {

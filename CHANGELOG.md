@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+- Events now sort by the latest USCIS timestamp. When a record was added or updated later, the original event time stays visible below the title. Identical times appear once. A UTC time appears next to local time when their calendar dates differ.
+- **Record details** explains when a title comes from a matching case status or the NIEM dictionary. It also shows the first time CaseLens saw the event and the original USCIS fields.
+- The panel keeps the account page still while open. The backdrop uses a solid tint to reduce flicker during scrolling.
+- CI runs one Firefox worker at a time and retains traces for failed browser checks.
+
 ## 2.0.0
 
 - CaseLens now ships as one userscript for the signed-in USCIS account page. Disable v1 before installing v2. The new local database starts empty. Existing v1 data stays in site storage.

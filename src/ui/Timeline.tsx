@@ -3,7 +3,7 @@ import { type DateValue, type Locale, parseDate, stamp, when } from '../domain/d
 import { label } from '../domain/fields'
 import { fieldText } from '../domain/labels'
 import type { Entry } from '../domain/model'
-import { type TimelineRow, timeline } from '../domain/timeline'
+import { type EventTime, type TimelineRow, timeline } from '../domain/timeline'
 import { Icon, usePrefs } from './common'
 import { ReceiptText } from './Receipt'
 
@@ -14,9 +14,64 @@ function precise(value: DateValue, lang: Locale) {
     : when(value, lang)
 }
 
+function EventStamp({ time }: { time: EventTime }) {
+  const { t, lang } = usePrefs()
+  const parsed = parseDate(time.value)
+  if (!parsed) return null
+  const labels = {
+    date: parsed.timed ? t('Event time', 'Hora del evento') : t('Event date', 'Fecha del evento'),
+    recorded: t('Recorded', 'Registrado'),
+    updated: t('Record updated', 'Registro actualizado'),
+    recordedAndUpdated: t('Recorded and updated', 'Registrado y actualizado'),
+  }
+  const zoned = parsed.timed && parsed.zoned
+  const local = zoned
+    ? parsed.date.toLocaleString(lang, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        timeZoneName: 'short',
+      })
+    : precise(time.value, lang)
+  const utc = parsed.date.toISOString()
+  return (
+    <span class="event-stamp" data-time={time.kind}>
+      {labels[time.kind]}
+      <span class="stamp-separator"> · </span>
+      <time title={time.value} dateTime={zoned ? utc : parsed.timed ? undefined : parsed.day}>
+        {local}
+      </time>
+      {zoned && utc.slice(0, 10) !== parsed.day && (
+        <span class="utc-time">
+          {parsed.date.toLocaleString(lang, {
+            timeZone: 'UTC',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23',
+          })}{' '}
+          UTC
+        </span>
+      )}
+    </span>
+  )
+}
+
 function Item({ item }: { item: TimelineRow }) {
   const { t, lang, hide } = usePrefs()
   const observed = item.observedAt != null
+  const [latest, ...earlier] = item.eventTimes ?? []
+  const seen =
+    item.firstSeenAt != null
+      ? [t('First seen by CaseLens', 'Detectado por CaseLens'), stamp(item.firstSeenAt, lang)].join(
+          ' ',
+        )
+      : undefined
   const date =
     item.observedAt != null
       ? stamp(item.observedAt, lang)
@@ -27,9 +82,15 @@ function Item({ item }: { item: TimelineRow }) {
   return (
     <li data-kind={item.kind} data-observed={observed}>
       <div class="line timeline-meta">
-        <span>
-          {observed ? t('Observed', 'Detectado') : 'USCIS'} · {date}
-        </span>
+        {latest ? (
+          <EventStamp time={latest} />
+        ) : seen ? (
+          <span>{seen}</span>
+        ) : (
+          <span>
+            {observed ? t('Observed', 'Detectado') : 'USCIS'} · {date}
+          </span>
+        )}
         <span class="timeline-type">{item.type}</span>
         {item.unread && <span class="badge">{t('New', 'Nuevo')}</span>}
       </div>
@@ -52,30 +113,37 @@ function Item({ item }: { item: TimelineRow }) {
           {t('Reported office', 'Oficina indicada')} · {item.office}
         </p>
       )}
-      {item.firstSeenAt != null && (
-        <small>
-          {t('First seen by CaseLens', 'Detectado por CaseLens')} {stamp(item.firstSeenAt, lang)}
+      {earlier.map((time) => (
+        <small key={time.kind}>
+          <EventStamp time={time} />
         </small>
+      ))}
+      {item.kind === 'event' && !parseDate(item.date) && (
+        <small>{t('Event date not supplied', 'Sin fecha del evento')}</small>
       )}
       {item.previous && <small>{t('From an earlier check', 'De una consulta anterior')}</small>}
-      {(item.recorded || item.updated) && (
-        <small>
-          {[
-            item.recorded && [t('Recorded', 'Registrado'), precise(item.recorded, lang)].join(' '),
-            item.updated && [t('Updated', 'Actualizado'), precise(item.updated, lang)].join(' '),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </small>
-      )}
-      {!hide && (!!fields.length || item.change?.recordId) && (
+      {!hide && (!!fields.length || item.change?.recordId || seen) && (
         <details>
           <summary>
             {observed
               ? t('Change details', 'Detalles del cambio')
               : t('Record details', 'Detalles del registro')}
           </summary>
+          {latest && seen && <small>{seen}</small>}
           <dl>
+            {item.titleSource && (
+              <div>
+                <dt>{t('Title source', 'Origen del título')}</dt>
+                <dd>
+                  {item.titleSource === 'status'
+                    ? t(
+                        'CaseLens used the title of a case status with the same event code.',
+                        'CaseLens usó el título de un estado del caso con el mismo código de evento.',
+                      )
+                    : t('NIEM event code dictionary', 'Diccionario de códigos de eventos NIEM')}
+                </dd>
+              </div>
+            )}
             {item.change?.recordId && !fields.some((f) => f.key === 'eventId') && (
               <div>
                 <dt>{label('eventId', lang)}</dt>
@@ -156,8 +224,8 @@ export function Timeline({ row }: { row: Entry }) {
               )
             : filter === 'events'
               ? t(
-                  'Every occurrence is shown. Check the record details for exact timestamps and IDs. Codes alone do not indicate a decision.',
-                  'Se muestra cada evento. Consulte los detalles para ver las fechas exactas y los ID. Los códigos por sí solos no indican una decisión.',
+                  'Events are sorted by the latest USCIS activity. A record can be added or updated after the event occurred.',
+                  'Los eventos se ordenan por la actividad más reciente de USCIS. El registro puede crearse o actualizarse después del evento.',
                 )
               : t(
                   'USCIS dates come from your records. “Observed” is when CaseLens saw a change in this browser.',

@@ -161,3 +161,58 @@ test('appearance follows the system until overridden and also applies to portal 
   await site.ui.getByRole('switch', { name: 'Modo privado' }).check()
   await expect(badge).toHaveCount(0)
 })
+
+test('scroll stays inside the dialog across views and the page unlocks on close or sign-out', async ({
+  site,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 640 })
+  site.pageReceipts = [receipt]
+  site.source.detail.events = Array.from({ length: 20 }, (_, i) => ({
+    ...site.source.detail.events[0]!,
+    eventId: `test-${i}`,
+  }))
+  site.source.detail.notices = Array.from({ length: 12 }, (_, i) => ({
+    ...site.source.detail.notices[0]!,
+    letterId: `notice-${i}`,
+  }))
+  await site.start()
+  await page.evaluate(() => {
+    document.body.style.minHeight = '3400px'
+    document.documentElement.style.overflowY = 'auto'
+    window.scrollTo(0, 210)
+  })
+  const root = page.locator('html')
+  const main = site.ui.locator('main')
+  const wheel = async (selector: string, delta: number) => {
+    await site.ui.locator(selector).hover({ position: { x: 20, y: 30 } })
+    await page.mouse.wheel(0, delta)
+  }
+  const check = async () => {
+    await expect(root).toHaveCSS('overflow-y', 'hidden')
+    await expect.poll(() => main.evaluate((n) => n.scrollTop)).toBe(0)
+    await wheel('main', 330)
+    await expect.poll(() => main.evaluate((n) => n.scrollTop)).toBeGreaterThan(0)
+    await wheel('header', 450)
+    await wheel('main', -10000)
+    await expect.poll(() => main.evaluate((n) => n.scrollTop)).toBe(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(210)
+    await expect(site.ui.getByRole('dialog')).toBeVisible()
+  }
+  await site.button('CaseLens').click()
+  await expect(site.ui.locator('.alertrow').first()).toBeVisible()
+  await check()
+  await site.ui.locator('.case-link').click()
+  await check()
+  await site.button('Timeline').click()
+  await check()
+  await page.keyboard.press('Escape')
+  await expect(root).toHaveCSS('overflow-y', 'auto')
+  expect(await page.evaluate(() => window.scrollY)).toBe(210)
+  await page.mouse.wheel(0, 140)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(210)
+  await site.button('CaseLens').click()
+  await expect(root).toHaveCSS('overflow-y', 'hidden')
+  await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="#logout"]')?.click())
+  await expect(root).toHaveCSS('overflow-y', 'auto')
+})

@@ -36,11 +36,10 @@ dialog {
   box-shadow:
     0 24px 64px -12px #0004,
     0 6px 16px -8px #0002;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 dialog::backdrop {
   background: rgb(9 9 11 / 45%);
-  backdrop-filter: blur(3px);
 }
 h2,
 h3,
@@ -248,7 +247,7 @@ footer {
 aside,
 main {
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
@@ -1289,9 +1288,24 @@ button.danger:enabled:hover {
 }
 .timeline-meta {
   font-size: 12px;
-  font-weight: 520;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+.event-stamp {
+  font-variant-numeric: tabular-nums;
+}
+.utc-time {
+  display: inline-block;
+  margin-inline-start: 7px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.timeline details > small {
+  margin-top: 8px;
 }
 .timeline-type {
   font-size: 11px;
@@ -1341,6 +1355,22 @@ button.danger:enabled:hover {
   border-top: 1px solid var(--line);
 }
 @media (max-width: 600px) {
+  .timeline-meta:has(.event-stamp) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+  .stamp-separator {
+    display: none;
+  }
+  .event-stamp time,
+  .event-stamp .utc-time {
+    display: block;
+    width: fit-content;
+  }
+  .event-stamp .utc-time {
+    margin: 3px 0;
+  }
   .timeline dl > div {
     grid-template-columns: 1fr;
     gap: 1px;

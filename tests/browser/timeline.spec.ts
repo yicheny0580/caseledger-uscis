@@ -93,11 +93,12 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   await site.button('Events 3').click()
   await expect(list.locator('li')).toHaveCount(3)
   await expect(list.locator('li code').filter({ hasText: 'FTA0' })).toHaveCount(2)
-  const late = list.locator('li').last()
-  await expect(late).toContainText('Jun 5, 2026')
-  await expect(late).toContainText('Recorded Aug 9, 2026')
-  await expect(late).toContainText('First seen by CaseLens Aug 10, 2026')
+  const late = list.locator('li').first()
+  await expect(late.locator('h4')).toContainText('NEW9')
+  await expect(late.locator('.timeline-meta')).toContainText('Recorded · Aug 9, 2026')
+  await expect(late.locator('[data-time=date]')).toContainText('Jun 5, 2026')
   await late.locator('summary').click()
+  await expect(late.locator('details small')).toContainText('First seen by CaseLens Aug 10, 2026')
   await expect(late.locator('dl')).toContainText('backdated')
   const main = site.ui.locator('main')
   for (const width of [320, 375, 430, 768]) {
@@ -143,4 +144,66 @@ test('a failed status check and an omitted jurisdiction preserve the last known 
   await expect(office).toContainText(
     'National Benefits Center (NBC) → National Benefits Center (ALT)',
   )
+})
+
+test('the latest record activity leads, identical times collapse and cross-day UTC is visible', async ({
+  site,
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 960 })
+  await page.clock.setFixedTime('2026-12-26T13:40:00Z')
+  site.pageReceipts = [receipt]
+  const original = '2026-12-07T18:20:00Z'
+  const recorded = '2026-12-24T00:45:12.345Z'
+  const revised = '2026-12-25T15:01:02Z'
+  const event = {
+    eventId: 'synthetic-first',
+    eventTimestamp: original,
+    eventCode: 'FTA0',
+    createdAtTimestamp: original,
+    updatedAtTimestamp: original,
+  }
+  site.source.detail.events = [
+    event,
+    {
+      ...event,
+      eventId: 'synthetic-created',
+      createdAtTimestamp: recorded,
+      updatedAtTimestamp: recorded,
+    },
+    { ...event, eventId: 'synthetic-revised', updatedAtTimestamp: revised },
+  ]
+  await site.open()
+  await site.ui.locator('.overviewrow').click()
+  await expect(site.button('Refresh')).toBeEnabled()
+  await site.button('Timeline').click()
+  const rows = site.ui.locator('.timeline li[data-kind=event]')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.first().locator('.timeline-meta')).toContainText(
+    'Record updated · Dec 25, 2026',
+  )
+  await site.button('Events 3').click()
+  await expect(rows.locator('.timeline-type')).toHaveText(['Event', 'Event', 'Event'])
+  await expect(rows.first().locator('[data-time=date]')).toContainText('Event time · Dec 7, 2026')
+  const later = rows.nth(1)
+  await expect(later.locator('.event-stamp')).toHaveCount(2)
+  await expect(later.locator('.timeline-meta')).toContainText('Recorded and updated · Dec 23, 2026')
+  await expect(later.locator('.utc-time')).toContainText(/Dec 24.*00:45:12 UTC/)
+  await expect(later.locator('[data-time=date]')).toContainText('Dec 7, 2026')
+  await expect(rows.last().locator('.event-stamp')).toHaveCount(1)
+  await expect(rows.last().locator('.timeline-meta')).toContainText('Event time · Dec 7, 2026')
+  if (process.env.CASELENS_SCREENSHOTS && browserName === 'chromium') {
+    await page.mouse.move(0, 0)
+    await site.ui
+      .getByRole('dialog')
+      .screenshot({ animations: 'disabled', path: 'docs/screenshots/events.png' })
+  }
+  await later.locator('summary').click()
+  await expect(later.locator('dl')).toContainText('same event code')
+  await expect(later.locator('dl')).toContainText('synthetic-created')
+  await expect(later.locator('dl')).toContainText(recorded)
+  await expect(later.locator('details small')).toContainText('First seen by CaseLens Dec 26')
+  await page.setViewportSize({ width: 320, height: 740 })
+  expect(await site.ui.locator('main').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
 })

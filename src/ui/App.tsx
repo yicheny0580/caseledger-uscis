@@ -15,6 +15,7 @@ import { Receipt, ReceiptProvider } from './Receipt'
 import { Report } from './Report'
 
 type Page = 'home' | 'case' | 'add' | 'edit' | 'remove' | 'settings' | 'erase' | 'report'
+type Route = { page: Page; active?: string; archived: boolean; group: string }
 type Alert = 'storage' | 'busy'
 type Props = { found: string[]; signOut: () => void }
 
@@ -50,10 +51,8 @@ function useTheme(preference: Preferences['theme']) {
 
 export function App({ found, signOut }: Props) {
   const [open, setOpen] = useState(false)
-  const [page, setPage] = useState<Page>('home')
-  const [active, setActive] = useState<string>()
-  const [archived, setArchived] = useState(false)
-  const [group, setGroup] = useState('')
+  const [route, navigate] = useState<Route>({ page: 'home', archived: false, group: '' })
+  const { page, active, archived, group } = route
   const [problem, setProblem] = useState<Alert>()
   const [discovery, setDiscovery] = useState<string[]>([])
   const [storedPrefs, setPrefs] = useState<Preferences>()
@@ -200,13 +199,16 @@ export function App({ found, signOut }: Props) {
   function write(p: Promise<unknown>) {
     return p.catch(() => setProblem('storage'))
   }
-  function home() {
-    setActive(undefined)
-    setPage('home')
+  const overview: Route = { page: 'home', archived, group }
+  function setPage(page: Page) {
+    navigate({ ...route, page })
   }
   function select(id: string) {
-    setActive(id)
-    setPage('case')
+    navigate({ ...route, page: 'case', active: id })
+  }
+  function navigateAfterWrite(next: Route) {
+    // IndexedDB may finish after the user has navigated, even back to the same case.
+    navigate((current) => (current === route ? next : current))
   }
   const available = discovery.filter((n) => !all.some((r) => r.receipt === n))
   const row = all.find((r) => r.id === active)
@@ -233,9 +235,7 @@ export function App({ found, signOut }: Props) {
             queue.stop()
             void write(
               db.erase().then(() => {
-                home()
-                setArchived(false)
-                setGroup('')
+                navigateAfterWrite({ page: 'home', archived: false, group: '' })
                 setProblem(undefined)
               }),
             )
@@ -254,9 +254,12 @@ export function App({ found, signOut }: Props) {
           save={async (info) => {
             const saved = await db.edit(info, old?.id)
             if (old && old.id !== saved.id) queue.cancel(old.id)
-            setArchived(saved.archived)
-            setGroup('')
-            select(saved.id)
+            navigateAfterWrite({
+              page: 'case',
+              active: saved.id,
+              archived: saved.archived,
+              group: '',
+            })
             if (!old || old.id !== saved.id) void queue.run(saved.id)
           }}
         />
@@ -269,7 +272,7 @@ export function App({ found, signOut }: Props) {
           back={back}
           confirm={() => {
             queue.cancel(row.id)
-            void write(db.remove(row.id).then(home))
+            void write(db.remove(row.id).then(() => navigateAfterWrite(overview)))
           }}
         />
       )
@@ -287,7 +290,7 @@ export function App({ found, signOut }: Props) {
           seen={() => write(db.seen(row.id, row.journal[0]?.number ?? 0))}
           archive={() => {
             queue.cancel(row.id)
-            void write(db.archive(row.id, !row.archived).then(home))
+            void write(db.archive(row.id, !row.archived).then(() => navigateAfterWrite(overview)))
           }}
         />
       )
@@ -383,10 +386,7 @@ export function App({ found, signOut }: Props) {
                         type="button"
                         class="subtle"
                         aria-pressed={!archived && page === 'home'}
-                        onClick={() => {
-                          setArchived(false)
-                          home()
-                        }}
+                        onClick={() => navigate({ ...overview, archived: false })}
                       >
                         <Icon name="grid" />
                         {t('All cases', 'Todos')}
@@ -395,10 +395,7 @@ export function App({ found, signOut }: Props) {
                         type="button"
                         class="subtle"
                         aria-pressed={archived}
-                        onClick={() => {
-                          setArchived(true)
-                          home()
-                        }}
+                        onClick={() => navigate({ ...overview, archived: true })}
                       >
                         <Icon name="archive" />
                         {t('Archive', 'Archivo')}
@@ -408,10 +405,7 @@ export function App({ found, signOut }: Props) {
                       <select
                         aria-label={t('Filter group', 'Filtrar grupo')}
                         value={group}
-                        onChange={(e) => {
-                          setGroup(e.currentTarget.value)
-                          home()
-                        }}
+                        onChange={(e) => navigate({ ...overview, group: e.currentTarget.value })}
                       >
                         <option value="">{t('All groups', 'Todos los grupos')}</option>
                         {groups.map((g) => (
@@ -460,7 +454,7 @@ export function App({ found, signOut }: Props) {
                   </aside>
                   <main ref={main} tabIndex={-1}>
                     {page !== 'home' && (
-                      <button type="button" class="subtle back" onClick={home}>
+                      <button type="button" class="subtle back" onClick={() => navigate(overview)}>
                         <Icon name="back" />
                         {t('All cases', 'Todos los casos')}
                       </button>

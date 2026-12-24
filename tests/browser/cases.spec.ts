@@ -165,9 +165,10 @@ test('page discovery skips examples, narrow screen fits, archive and erase work'
   await site.ui.locator('aside').getByRole('button', { name: 'Archive' }).click()
   await site.ui.locator('.overviewrow').click()
   await site.button('Restore').click()
+  await expect(main.getByRole('heading', { name: 'No archived cases' })).toBeVisible()
   await site.button('Settings').click()
   await site.ui.getByLabel('Language').selectOption('es')
-  await expect(site.ui.getByText('Preferencias', { exact: true })).toBeVisible()
+  await expect(main.getByRole('heading', { name: 'Preferencias' })).toBeVisible()
   await site.button('Borrar todo').click()
   await site.button('Borrar todo').click()
   await expect(site.ui.getByText('Your case list is empty')).toBeVisible()
@@ -176,6 +177,31 @@ test('page discovery skips examples, narrow screen fits, archive and erase work'
   await site.button('Settings').click()
   await expect(site.ui.getByLabel('Auto-add cases')).not.toBeChecked()
   expect(site.calls).toHaveLength(6)
+})
+
+test('restoring a case cannot close settings opened before the write finishes', async ({
+  site,
+}) => {
+  await site.open()
+  await site.add()
+  await expect(site.button('Refresh')).toBeEnabled()
+  await site.ui.locator('main').getByRole('button', { name: 'Archive', exact: true }).click()
+  await expect(site.ui.getByText('Your case list is empty')).toBeVisible()
+  await site.button('Archive').click()
+  await site.ui.locator('.overviewrow').click()
+  const archivedCases = site.ui.locator('aside .case-link')
+  await expect(archivedCases).toHaveCount(1)
+
+  // Both clicks in one browser task guarantee IndexedDB can't finish between them.
+  await site.button('Restore').evaluate((restore: HTMLButtonElement) => {
+    const settings = restore
+      .closest('dialog')!
+      .querySelector<HTMLButtonElement>('[aria-label="Settings"]')!
+    restore.click()
+    settings.click()
+  })
+  await expect(archivedCases).toHaveCount(0)
+  await expect(site.ui.getByRole('heading', { name: 'Settings' })).toBeVisible()
 })
 
 test('a published Case Status envelope gives bilingual status and dates without another API call', async ({

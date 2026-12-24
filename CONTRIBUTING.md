@@ -20,7 +20,7 @@ npm run check
 npm run test:mutations
 ```
 
-- The first command installs test browsers. Linux CI uses `--with-deps`. On macOS the default projects use Chromium and WebKit due to [Playwright’s Firefox profile issue](https://github.com/microsoft/playwright/issues/42768). PDF extraction runs only in Chromium.
+- The browser suite runs in Chromium, WebKit and Firefox. Linux CI installs browsers with `--with-deps`. On macOS, Playwright sets `MOZ_APP_DATA` to `test-results/firefox-data` to [keep Firefox test data separate from personal browser data](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536). PDF extraction runs only in Chromium.
 - `npm test` runs Vitest, fast-check properties and IndexedDB scenarios. Provide a fresh record per generated input. Model both empty and failed responses. Include negative cases for each new field and date format.
 - `npm run test:browser` builds the userscript and exercises the actual file inside intercepted account pages. Network calls outside the fixture routes fail the test. Never copy real case information into fixtures, issue reports, traces or generated documentation.
 - `npm run screenshots` refreshes the synthetic documentation images. `npm run verify` checks reproducible output, release metadata and the permission boundary.

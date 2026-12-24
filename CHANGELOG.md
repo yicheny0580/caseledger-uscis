@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.4
+
+- Fixed a race that could close **Settings** when you opened it immediately after restoring a case. CaseLens now keeps the page you chose while a save, archive, restore, removal, or reset finishes.
+- Added a browser test that opens **Settings** before the restore finishes. The macOS test suite now runs Firefox alongside Chromium and WebKit using a separate Firefox data directory.
+
 ## 2.0.3
 
 - Updated the README disclaimer to state explicitly that CaseLens is an unofficial project not affiliated with, endorsed by, or sponsored by USCIS or DHS.

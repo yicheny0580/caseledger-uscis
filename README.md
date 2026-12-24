@@ -2,7 +2,9 @@
 
 One userscript for the signed-in [USCIS account page](https://my.uscis.gov/account/applicant). Review case changes, notices, evidence requests, appointments and documents together in your browser.
 
-**Unofficial and independent of USCIS and DHS.** Verify dates, obligations and decisions with your official notices. This project provides no legal advice. 
+> **Disclaimer**
+>
+> This project is intended for educational and personal learning purposes only. Use at your own risk. Always refer to your official USCIS notices for accurate case information and instructions.
 
 ![CaseLens showing a synthetic case and its notices](docs/screenshots/case.png)
 
@@ -24,8 +26,9 @@ The script runs on the account page, using that page’s session. There is no se
 - **Action center** shows upcoming appointments, indicated action, evidence to review and saved inquiry dates. Select an unread or failed-check filter to narrow the list. **View matching notice** jumps to a unique matching notice within the case. Verify time and place on the actual notice before saving a calendar reminder. A date-only reminder is an all-day event.
 - **Office badges** appear beside saved receipts in CaseLens and on visible myUSCIS case labels. The case list and header also show the full office name when available. The badge uses the jurisdiction from the latest status check. **Last known** marks an archived case, a failed status check or a missing office with an earlier saved value. **Office —** means no office is available. CaseLens never guesses an office from the receipt prefix.
 - **Refresh** updates one receipt. **Refresh all** checks active cases in sequence. Repeat checks are manual by default. Optional scheduled checks run only when the signed-in page is visible. Desktop notifications are opt-in and omit case details.
-- **Overview** shows USCIS wording in the available language, filing information, jurisdiction and the time each source last succeeded. A failed source keeps its last good data with a warning. Missing data stays unknown. A record timestamp by itself says nothing about approval.
+- **Overview** shows USCIS wording in the available language, filing information, jurisdiction and the time each source last succeeded. A failed source keeps its last good data with a warning. Missing data stays unknown.
 - **Timeline** puts USCIS records and changes observed by CaseLens in date order. **Events** shows every occurrence, including repeated and untranslated codes. The latest USCIS timestamp leads each event. A later recording or update appears above the original event time. Expand **Record details** to see how CaseLens chose the title, when it first saw the event and the exact USCIS timestamps and IDs. **Changes** shows revisions, newly listed items and items that disappeared between successful checks. Expand **Change details** to compare fields. **Mark seen** clears the count and retains the history.
+- **Record updated** shows the latest update time for the whole case. CaseLens reads `updatedAtTimestamp` from the case details and falls back to `updatedAt`. Individual events have their own timestamps. The case timestamp alone doesn’t tell you what changed.
 - **Timeline → Offices** shows changes to the reported office code or name. The first office sets the starting point for comparisons and stays visible in the case header until it changes. **Observed** gives the time CaseLens detected a change in this browser. USCIS may have recorded it earlier. A reported office change alone cannot confirm a physical transfer. CaseLens cannot reconstruct updates absent from both the account records and its saved checks.
 - **Documents** shows names, types, dates, sources and side-by-side revisions. Missing entries are recorded only after a successful list response. A missing notice alone does not establish cancellation. **Source data** shows validated responses from this tab’s last check, including extra fields. No document download URL is guessed.
 - **Track with USPS** opens a recognized tracking number on the carrier’s site when you select it. No automatic tracking requests are made.

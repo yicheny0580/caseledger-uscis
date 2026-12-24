@@ -26,11 +26,8 @@
 
 - The printed record is shorter and no longer produces blank pages. A real
   4-case record printed on an iPhone ran to 27 pages, four of them nearly
-  empty. One cause: the per-case closing line — "Unofficial document. Not
-  issued by USCIS." — could land alone on its own sheet with nothing tying
-  it to what precedes it. Another: wrapping an entire appendix endpoint as
-  one unbreakable block, which is fine for a small endpoint and dragged a
-  large one whole onto a fresh page, stranding the page before it. The
+  empty. Each case's closing line could land alone on its own sheet, and
+  large appendix entries could move to a new page as a single block. The
   closing line now stays attached to what precedes it, appendix endpoints
   break normally across a page, and the document sets `orphans`/`widows: 3`
   so a break can no longer leave one or two lines stranded.
@@ -43,9 +40,8 @@
   on by default. Turning it off leaves the field-by-field appendix out of
   that copy, and the cover's new **Contents** row states whether the
   appendix is present or was left out.
-- The cover now carries one row per case — form, receipt number, status in
-  USCIS's own wording, as-of date — where it used to hold little beyond the
-  disclaimer.
+- The cover now carries one row per case with the form, receipt number,
+  status in USCIS's own wording and as-of date.
 - Fixed: a print could come out blank. The record used to build inside the
   panel's own root, which the panel rebuilds from scratch on its own
   15-minute refresh schedule. With 1.20.2's teardown able to linger up to
@@ -174,13 +170,11 @@
 
 ## 1.16.0
 
-- Renamed to "CaseLens — Unofficial USCIS Case Tracker". Nothing in the old name
-  signalled independence, and the store rule that matters is the affiliation one.
+- Updated the CaseLens name in the browser stores.
 - New icon: a lens, replacing a white "U" — which was the agency's initial, not
   this tool's.
 - Store screenshots no longer reproduce the DHS seal, the agency wordmark or the
-  "official website of the United States government" banner. A listing image
-  carrying federal insignia contradicts the disclaimer printed beside it.
+  "official website of the United States government" banner.
 - Store screenshots 02 and 03 had been byte-identical: the script scrolled a
   container that never overflowed and never opened a case. It now opens one, and
   fails the run if any two images match.
@@ -214,8 +208,7 @@
 - Keyboard focus stays on a button after clicking it. Every expandable control
   changes its own label when opened ("Explain" becomes "Show less"), and focus
   was being matched by label — so it was lost on the controls people use most.
-- On first run the panel no longer states it is unofficial three times in one
-  view.
+- Removed repeated text from the first-run panel.
 - The receipt-number check in CI catches numbers split across a line or string
   break.
 - The smoke test drives a failing check the way it actually happens — a working
@@ -331,8 +324,8 @@ that a stranger can audit it.
 
 ## 1.10.0
 
-- A short note on first run says what CaseLens is, that it is not USCIS, where
-  your case numbers came from, and that nothing leaves the browser. Shown once.
+- A one-time introduction explains how CaseLens finds case numbers and
+  stores data in the browser.
 - Export asks first and says the file holds your full receipt numbers as plain
   text, even with "Hide receipt numbers" on — a masked backup can't restore.
 - Import says how many cases it added, and that existing data was kept. A JSON
@@ -477,17 +470,15 @@ itself on a dropped request; it no longer does.
 
 ## 1.6.1
 
-**A stylesheet bug was making the tool's own disclaimers louder than USCIS's words**
+**Fixed oversized explanatory text in the case panel**
 
 Four blocks of CSS had lost their selector lines, which left the declarations
 orphaned. A declaration with no selector makes the browser treat the *next*
 rule as part of its broken prelude and discard it — so four working rules were
 silently dropped, including the one that makes small print small.
 
-The visible effect: every caveat this panel writes about itself rendered at the
-same size and a darker colour than the actual status USCIS published for the
-case. Explanations looked more important than the thing being explained, which
-is a large part of why the panel read as a wall of text.
+Explanatory text appeared as large as the case status and in a darker colour,
+making the status harder to find.
 
 Caused by an earlier sweep that removed unused CSS classes line by line,
 deleting selectors while leaving their bodies. `scripts/css-check.js` now fails
@@ -682,17 +673,10 @@ overcorrections for a problem the data does not have. The time is shown again,
 labelled "in this computer's time zone", with the notice named as the
 authority.
 
-**A standing note that USCIS is authoritative**
+**Checking dates against USCIS notices**
 
-This panel reshapes what USCIS sends — most of all with dates, which arrive in
-more than one shape. If USCIS changes those shapes, our handling becomes the
-thing that is wrong. So:
-
-- The persistent footer now reads `Unofficial · your USCIS notices are
-  authoritative`, replacing the privacy line, which was already stated at
-  length in the README and is still in the footer tooltip. The authority
-  statement previously sat at the bottom of a long scroll, where a first-time
-  reader would never reach it.
+- Moved the reminder to check USCIS notices into the persistent footer.
+  The privacy information remains in the footer tooltip.
 - Every interpreted date row carries a note that the value was read from USCIS
   data by this panel, and that the notice and my.uscis.gov are correct if they
   disagree.

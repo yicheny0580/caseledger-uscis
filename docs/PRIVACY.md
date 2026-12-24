@@ -12,4 +12,4 @@ CaseLens runs only in a top-level account page on `https://my.uscis.gov`. It use
 - **Remove** deletes one local record and its history. A local SHA-256 hash of a removed or replaced receipt prevents automatic re-adding. This match key can be compared against a known receipt. Manually adding the case back clears its key.
 - **Settings → Erase everything** clears v2 records, history and match keys, resets preferences and keeps auto-add off until you enable it. Previously downloaded files, external calendar reminders and v1 storage remain. Clear site data for my.uscis.gov to remove prior local storage as well. Clearing site data may also sign you out and remove the site's own preferences.
 
-Read the [account terms](https://myaccount.uscis.gov/legal-terms) and [security notes](../SECURITY.md).
+See the [security notes](../SECURITY.md) for details about browser access and data handling.

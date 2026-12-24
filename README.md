@@ -2,7 +2,7 @@
 
 One userscript for the signed-in [USCIS account page](https://my.uscis.gov/account/applicant). Review case changes, notices, evidence requests, appointments and documents together in your browser.
 
-**Unofficial and independent of USCIS and DHS.** Verify dates, obligations and decisions with your official notices. This project provides no legal advice. Read the [USCIS account terms](https://myaccount.uscis.gov/legal-terms) before use. They restrict third-party software and access to account interfaces. No USCIS approval is claimed.
+**Unofficial and independent of USCIS and DHS.** Verify dates, obligations and decisions with your official notices. This project provides no legal advice. 
 
 ![CaseLens showing a synthetic case and its notices](docs/screenshots/case.png)
 

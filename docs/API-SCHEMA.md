@@ -123,6 +123,10 @@ Key points:
 - `jurisdiction` / `jurisdictionDescription` is the reported **jurisdiction**
   (endpoint #4 returns null). Observed: NBC = National Benefits Center,
   NSC = Nebraska Service Center.
+- CaseLens displays the jurisdiction code as supplied. For example, USCIS
+  [uses TSC for the Texas Service Center](https://www.uscis.gov/about-us/organization/directorates-and-program-offices/service-center-operations-directorate)
+  and also lists it as SSC in [Appendix C of its FY2022 report](https://www.uscis.gov/sites/default/files/document/reports/OLA_Signed_IHSAIFTDHS_FY22_5_3_23.pdf#page=15).
+  The office name and code come from the same status record.
 - `historicalCaseStatuses[]` is a **status timeline with dates and text**
   — the best timeline source available. Dates use `MM-DD-YYYY HH:mm:ss`, which
   `new Date()` does NOT parse reliably; parse manually.
@@ -176,7 +180,7 @@ Status descriptions and notice wording can contain labeled tracking numbers. [US
 - The timeline combines USCIS records and local observations, newest first. Each event is ordered by the latest valid time among the event, creation and update fields. A timestamp takes priority over the corresponding date-only field. The headline identifies the time used for sorting. Other distinct times appear below the event title. Identical creation and update times alone do not establish that the record was revised.
 - If all three times are missing, the first local observation determines the position. **Record details** preserves the original fields, including exact timestamps. Timed values with an offset display in the browser’s time zone. When UTC falls on a different calendar day, CaseLens also shows the UTC time.
 - Each event has a local first observation, including the initial snapshot. CaseLens matches identical occurrences first, then uses `eventId` or a combination of code, event and creation timestamps. It preserves duplicate occurrences, revisions, disappearances and returns. A later reordering alone produces no change. The current status and each history entry remain separate, including entries without a title. Status records absent from a later response retain their original dates.
-- Office history starts with the earliest available local status sample carrying a jurisdiction. CaseLens compares the office name and code independently and preserves the last known office across missing fields and failed checks. It uses the time of observation for these rows. It never substitutes the filing date or status date for a transfer date. Existing saved office changes remain visible.
+- The first reported office is saved for comparison and private reports. The timeline shows an office change only when a previously known code or name changes. Adding a missing field alone creates no change. The Offices filter counts only those changes. Event and status records retain any office details supplied with them. Office changes use the time of observation, since the status response supplies no transfer date.
 - Each successful check compares the supported fields against their most recent known values. Related changes to one record share an entry with a field comparison. Changes to the case update timestamp are logged even alongside other changes. A missing scalar field remains unknown. A successful empty collection can show that records are no longer listed. A missing or failed collection cannot.
 - This is a record of what the signed-in page supplied and what this browser observed. Changes between checks, or before tracking began, may be unavailable. CaseLens makes no additional requests to populate the timeline.
 - Document comparison matches unchanged rows, then unique content IDs. For a replaced content ID, an unambiguous filename and source pair can connect two metadata versions. Ambiguous replacements appear as separate list changes. Previous and current metadata are saved with the local journal. No document files are downloaded.

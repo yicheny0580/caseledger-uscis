@@ -12,6 +12,7 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   site.source.detail.notices = []
   site.source.detail.evidenceRequests = []
   const event = site.source.detail.events[0]!
+  Object.assign(event, { jurisdiction: 'NBC' })
   const same = { ...event, eventId: 'second-occurrence' }
   site.source.detail.events.push(same)
   const firstStatus = site.source.status.historicalCaseStatuses[0]!
@@ -27,7 +28,12 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   const statuses = list.locator('li[data-kind="status"]')
   await expect(statuses).toHaveCount(4)
   await expect(statuses.filter({ hasText: 'Z9' })).toHaveCount(1)
-  await expect(site.button('Offices 1')).toBeVisible()
+  await expect(list.locator('li[data-kind="office"]')).toHaveCount(0)
+  await expect(list).not.toContainText('First reported office')
+  await expect(list.locator('li[data-kind="event"]').first()).toContainText('Reported office · NBC')
+  await site.button('Offices 0').click()
+  await expect(site.ui.locator('.timeline-empty')).toHaveText('No office changes detected.')
+  await expect(site.ui.locator('.case-heading .office-badge')).toHaveText('NBC')
   await expect(site.button('Events 2')).toBeVisible()
   await page.clock.setFixedTime('2026-08-07T18:16:00Z')
   site.source.status.jurisdiction = 'NSC'
@@ -49,7 +55,7 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   await site.open()
   await site.ui.locator('.case-link').click()
   await site.button('Timeline').click()
-  await expect(list.locator('li[data-kind="office"]')).toHaveCount(2)
+  await expect(list.locator('li[data-kind="office"]')).toHaveCount(1)
   await expect(list.locator('li[data-kind="event"]')).toHaveCount(3)
   await expect(list.locator('li .badge')).toHaveCount(4)
   await expect(list.locator('li').first()).toContainText('Observed · Aug 10')
@@ -75,13 +81,14 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   await expect(revision.locator('dl')).toContainText(
     '2026-07-09T21:58:24.159Z → 2026-07-09T21:58:24.160Z',
   )
-  await site.button('Offices 2').click()
+  await site.button('Offices 1').click()
   const offices = list.locator('li')
-  await expect(offices).toHaveCount(2)
-  await expect(offices.first()).toContainText('Reported office changed')
-  await expect(offices.first()).toContainText('Observed · Aug 7, 2026')
-  await expect(offices.last()).toContainText('Observed · Aug 5, 2026')
-  await expect(offices.last()).toContainText('National Benefits Center (NBC)')
+  await expect(offices).toHaveCount(1)
+  await expect(offices).toContainText('Reported office changed')
+  await expect(offices).toContainText('Observed · Aug 7, 2026')
+  await expect(offices).toContainText(
+    'National Benefits Center (NBC) → Nebraska Service Center (NSC)',
+  )
   await site.button('Mark seen (4)').click()
   await expect(list.locator('.badge')).toHaveCount(0)
   await site.button('Refresh').click()
@@ -138,8 +145,9 @@ test('a failed status check and an omitted jurisdiction preserve the last known 
   await expect(site.ui.getByText('Preferencias', { exact: true })).toBeVisible()
   await site.ui.locator('aside .case-link').click()
   await site.button('Cronología').click()
-  await site.button('Oficinas 2').click()
-  const office = site.ui.locator('.timeline li').first()
+  await site.button('Oficinas 1').click()
+  const office = site.ui.locator('.timeline li')
+  await expect(office).toHaveCount(1)
   await expect(office).toContainText('Cambio de oficina indicada')
   await expect(office).toContainText(
     'National Benefits Center (NBC) → National Benefits Center (ALT)',

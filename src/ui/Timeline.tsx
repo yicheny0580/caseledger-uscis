@@ -187,7 +187,7 @@ export function Timeline({ row }: { row: Entry }) {
     {
       key: 'offices',
       name: t('Offices', 'Oficinas'),
-      rows: items.filter((item) => item.kind === 'office' || item.office),
+      rows: items.filter((item) => item.kind === 'office'),
     },
   ] as const
   const current = filters.find((f) => f.key === filter) ?? filters[0]
@@ -219,8 +219,8 @@ export function Timeline({ row }: { row: Entry }) {
             )
           : filter === 'offices'
             ? t(
-                'Each observation shows the jurisdiction reported at that check. A change alone cannot confirm a physical transfer.',
-                'Cada consulta muestra la jurisdicción indicada. Un cambio por sí solo no confirma un traslado físico.',
+                'Dates show when CaseLens detected each office change. A change alone cannot confirm a physical transfer.',
+                'Las fechas indican cuándo CaseLens detectó cada cambio de oficina. Un cambio por sí solo no confirma un traslado físico.',
               )
             : filter === 'events'
               ? t(
@@ -247,7 +247,7 @@ export function Timeline({ row }: { row: Entry }) {
                 'Los cambios aparecen tras otra consulta correcta.',
               )
             : filter === 'offices'
-              ? t('No office has been reported yet.', 'Aún no se ha indicado ninguna oficina.')
+              ? t('No office changes detected.', 'No se han detectado cambios de oficina.')
               : t('No records available yet.', 'Aún no hay registros disponibles.')}
         </div>
       )}

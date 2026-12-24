@@ -112,18 +112,19 @@ test('office changes refresh both views and missing data cannot imply a current 
     await expect(badge).toHaveText(code)
     await expect(native).toHaveText(code)
   }
-  site.source.status.jurisdiction = 'TSC'
+  site.source.status.jurisdiction = 'SSC'
   site.source.status.jurisdictionDescription = 'Texas Service Center'
   site.codes.documents = 503
-  await check('TSC')
+  await check('SSC')
+  await expect(badge).toHaveAccessibleName('Reported office · Texas Service Center (SSC)')
   await expect(site.ui.locator('.overviewrow .office-name')).toHaveText('Texas Service Center')
   site.codes = { status: 503 }
-  await check('Last known TSC')
+  await check('Last known SSC')
   site.codes = {}
   site.status = {
     data: { ...site.source.status, jurisdiction: null, jurisdictionDescription: null },
   }
-  await check('Last known TSC')
+  await check('Last known SSC')
   site.status = {
     data: { ...site.source.status, jurisdiction: 'NSC', jurisdictionDescription: null },
   }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+- The timeline now shows only office changes. The first reported office stays on the case without creating a timeline entry. The Offices filter counts changes only, and adding a missing name or code no longer triggers a change alert.
+
 ## 2.0.1
 
 - Events now sort by the latest USCIS timestamp. When a record was added or updated later, the original event time stays visible below the title. Identical times appear once. A UTC time appears next to local time when their calendar dates differ.

@@ -3,13 +3,7 @@ import { type FieldChange, fieldsOf, label } from './fields'
 import { changeFields, changeLabels, describeChange, fieldText } from './labels'
 import type { Change, Entry } from './model'
 import { meanings } from './niem'
-import {
-  currentStatus,
-  eventObservations,
-  initialOffice,
-  noticesOf,
-  officeLabel,
-} from './observations'
+import { currentStatus, eventObservations, noticesOf, officeLabel } from './observations'
 import type { StatusRecord } from './schema'
 import { language } from './summary'
 
@@ -243,17 +237,7 @@ export function timeline(entry: Entry, lang: Locale): TimelineRow[] {
       fields: fieldsOf(undefined, doc),
     })
 
-  // Local observations have their own timestamps. A reported jurisdiction
-  // has no effective transfer date in the current status response.
-  const first = initialOffice(entry)
-  if (first)
-    rows.push({
-      kind: 'office',
-      type: t('Office', 'Oficina'),
-      title: t('First reported office', 'Primera oficina indicada'),
-      observedAt: first.at,
-      description: first.value,
-    })
+  // The first office is a baseline. Only changes in the journal get a row.
   for (const batch of entry.journal) {
     for (const change of batch.changes) {
       const fields = changeFields(change)

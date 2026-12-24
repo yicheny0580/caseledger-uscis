@@ -99,7 +99,6 @@ it('records code-only office changes, name changes and returns across unavailabl
     [60, 'Nebraska Service Center (NSC) → National Benefits Center (NBC)'],
     [50, 'National Benefits Center (NSC) → Nebraska Service Center (NSC)'],
     [40, 'National Benefits Center (NBC) → National Benefits Center (NSC)'],
-    [10, 'National Benefits Center (NBC)'],
   ])
   expect(rows.every((r) => !r.date && !r.unread)).toBe(true)
   expect(diff(back, read())).toEqual([])
@@ -128,11 +127,47 @@ it('recovers existing office changes without inventing a first report or a trans
   expect(timeline(old, 'en').filter((r) => r.kind === 'office')).toMatchObject([
     { description: 'NSC → NBC', observedAt: 8 },
   ])
+  expect(report([old], true)[0]).toMatchObject({ record: { initialOffice: undefined } })
+  expect(report([{ ...old, journal: [] }], true)[0]).toMatchObject({
+    record: { initialOffice: { at: 10, value: 'National Benefits Center (NBC)' } },
+  })
   const initial = start(read({}, { jurisdiction: undefined, jurisdictionDescription: undefined }))
   expect(timeline(initial, 'es').some((r) => r.kind === 'office')).toBe(false)
   const found = reconcile(initial, read(), 20)
   expect(found.initialOffice).toEqual({ at: 20, value: 'National Benefits Center (NBC)' })
+  expect(report([found], true)[0]).toMatchObject({ record: { initialOffice: found.initialOffice } })
+  expect(report([found], false)[0]).not.toHaveProperty('record')
+  expect(timeline(found, 'es').some((r) => r.kind === 'office')).toBe(false)
   expect(unread(found)).toBe(0)
+})
+
+it('keeps the first office and newly supplied details out of the change history', () => {
+  const nameOnly = start(read({}, { jurisdiction: null }))
+  const codeOnly = start(read({}, { jurisdictionDescription: null }))
+  for (const first of [nameOnly, codeOnly]) {
+    const filled = reconcile(first, read(), 20)
+    expect(filled.journal).toEqual([])
+    expect(timeline(filled, 'en').filter((r) => r.kind === 'office')).toEqual([])
+    const moved = reconcile(
+      filled,
+      read({}, { jurisdiction: 'NSC', jurisdictionDescription: 'Nebraska Service Center' }),
+      30,
+    )
+    expect(timeline(moved, 'en').filter((r) => r.kind === 'office')).toMatchObject([
+      {
+        observedAt: 30,
+        description: 'National Benefits Center (NBC) → Nebraska Service Center (NSC)',
+        unread: true,
+      },
+    ])
+  }
+  const disjoint = reconcile(
+    nameOnly,
+    read({}, { jurisdiction: 'NSC', jurisdictionDescription: null }),
+    40,
+  )
+  expect(disjoint.journal).toEqual([])
+  expect(disjoint.omittedStatus?.jurisdictionDescription).toBeUndefined()
 })
 
 it('preserves old event values on revision and stable occurrence times when repeated IDs are reordered', () => {
@@ -482,7 +517,8 @@ it('preserves a status supplied with only text, a date or a code when the title 
   )
   const rows = timeline(onlyOffice, 'en')
   expect(rows.some((r) => r.kind === 'status')).toBe(false)
-  expect(rows.find((r) => r.kind === 'office')?.description).toBe('NBC')
+  expect(rows.some((r) => r.kind === 'office')).toBe(false)
+  expect(onlyOffice.initialOffice?.value).toBe('NBC')
 })
 
 it('orders each event by its latest valid USCIS activity and preserves its actual occurrence', () => {

@@ -32,12 +32,15 @@ function omitted<T extends object>(current: T, previous?: T): Partial<T> | undef
   if (Object.keys(missing).length) return missing
 }
 
-function officeChanged(a: Status, b: Status) {
-  if (!officeLabel(a) || !officeLabel(b)) return false
-  return !!(
-    (b.jurisdiction && b.jurisdiction !== a.jurisdiction) ||
-    (b.jurisdictionDescription && b.jurisdictionDescription !== a.jurisdictionDescription)
-  )
+function compareOffices(a: Status, b: Status) {
+  // A newly supplied code or name by itself doesn't establish a change.
+  let comparable = false
+  for (const key of ['jurisdiction', 'jurisdictionDescription'] as const) {
+    if (!a[key] || !b[key]) continue
+    if (a[key] !== b[key]) return 'changed'
+    comparable = true
+  }
+  return comparable ? 'same' : 'unknown'
 }
 
 type RecordFields = Partial<Record<Field, unknown>>
@@ -98,7 +101,7 @@ function statusChanges(a: Status, b: Status, changes: Change[]) {
     'statusText',
     'statusTextSpanish',
   )
-  if (officeChanged(a, b)) {
+  if (compareOffices(a, b) === 'changed') {
     changes.push({ kind: 'office', before: officeLabel(a), after: officeLabel(b) })
   }
   group('form', 'formType')
@@ -224,8 +227,14 @@ export function reconcile(previous: Entry, readings: Readings, at: number): Entr
   const oldDetail = previous.detail.last?.value
   const priorStatus = oldStatus && known(oldStatus, previous.omittedStatus)
   const omittedStatus = status.ok ? omitted(status.value, priorStatus) : previous.omittedStatus
-  if (omittedStatus && status.ok && priorStatus && officeChanged(priorStatus, status.value)) {
-    // Never attach the former office's description to a new office code.
+  if (
+    omittedStatus &&
+    status.ok &&
+    priorStatus &&
+    officeLabel(status.value) &&
+    compareOffices(priorStatus, status.value) !== 'same'
+  ) {
+    // Never pair a new code with a name we cannot tie to that office.
     delete omittedStatus.jurisdiction
     delete omittedStatus.jurisdictionDescription
   }

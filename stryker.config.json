@@ -1,0 +1,20 @@
+{
+  "mutate": [
+    "src/domain/changes.ts",
+    "src/domain/report.ts",
+    "src/domain/observations.ts",
+    "src/domain/documents.ts",
+    "src/domain/delivery.ts"
+  ],
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "html", "progress"],
+  "concurrency": 3,
+  "timeoutMS": 5000,
+  "ignorePatterns": ["dist", "reports", "test-results", "docs"],
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": 80
+  }
+}

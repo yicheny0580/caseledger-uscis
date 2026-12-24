@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         **Please do not paste real receipt numbers, names, addresses, or
-        screenshots showing them.** Turn on **Settings → Hide receipt numbers**
+        screenshots showing them.** Turn on **Settings → Privacy mode**
         before taking a screenshot, or replace the number with
         `IOE0000000000`.
 
@@ -38,7 +38,7 @@ body:
     id: version
     attributes:
       label: CaseLens version
-      description: Shown in the bottom-right corner of the panel, e.g. `v1.11.0`.
+      description: Shown in the bottom-right corner of the panel, e.g. `v2.0.0`.
     validations:
       required: true
   - type: input
@@ -52,7 +52,7 @@ body:
     id: install
     attributes:
       label: How did you install it
-      placeholder: Violentmonkey / Tampermonkey / Userscripts / unpacked extension
+      placeholder: Violentmonkey / Tampermonkey / Userscripts
     validations:
       required: true
   - type: textarea
@@ -60,8 +60,7 @@ body:
     attributes:
       label: Console errors, if any
       description: >
-        Open DevTools → Console and copy anything red. Check it for receipt
-        numbers before pasting.
+        Describe the error with synthetic data. Omit raw source responses, full URLs, names and identifiers.
       render: text
     validations:
       required: false

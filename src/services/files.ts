@@ -1,0 +1,8 @@
+export function download(name: string, data: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([data], { type: mime }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 30000)
+}

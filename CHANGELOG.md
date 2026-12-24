@@ -1,8 +1,15 @@
 # Changelog
 
-Notable changes per release. The section matching a tag becomes that release's
-notes on GitHub, so keep entries written for someone deciding whether to update
-— not for someone reading a commit log.
+## 2.0.0
+
+- CaseLens now ships as one userscript for the signed-in USCIS account page. Disable v1 before installing v2. The new local database starts empty. Existing v1 data stays in site storage.
+- All receipts found on the signed-in page are saved and checked automatically by default. Add missing cases with just a receipt. Labels and reminders are optional. Failed and pending cases remain editable and removable, and removed cases stay excluded.
+- Review upcoming appointments, evidence requests, changes and per-source freshness. English and Spanish views, calendar reminders, private and masked reports, and local groups are available.
+- Office badges appear beside saved receipts on myUSCIS and throughout CaseLens. The case overview and headers show full office names when available. Older values are marked **Last known** when the latest status check fails, omits the office or the case is archived.
+- The case timeline combines USCIS records and locally observed changes. Filter by changes, events or offices. Repeated events, revisions, untitled statuses and office code changes remain visible with their dates and field details.
+- Compare document revisions, see when events first appeared, jump from evidence requests to matching notices, and open supported USPS tracking numbers. The updated action center filters unread and failed checks.
+- Download the tested script and SHA-256 checksum from the release. Extension packages have been retired.
+- This fork’s original contributions use [MITNC-1.0](LICENSE). The [upstream MIT notice](LICENSE.upstream) and dependency licenses remain in the userscript.
 
 ## 1.21.0
 

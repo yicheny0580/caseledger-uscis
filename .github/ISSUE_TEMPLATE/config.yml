@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security or privacy report
-    url: https://github.com/itsericqiu/uscis-caselens/security/advisories/new
+    url: https://github.com/yicheny0580/uscis-caselens/security/advisories/new
     about: >
       Report privately instead of opening a public issue — especially anything
       suggesting data could leave the browser. See SECURITY.md.

@@ -1,82 +1,15 @@
-# CaseLens privacy policy
+# Privacy and storage
 
-Last updated: 11 August 2026. Applies to the CaseLens userscript and to the
-Chrome and Firefox extensions built from the same source.
+CaseLens runs only in a top-level account page on `https://my.uscis.gov`. It uses the browser’s signed-in session for same-origin, read-only GET requests. The script has no privileged userscript grants. There is no analytics, remote runtime code, credential collection, background worker, or separate application server.
 
-## What CaseLens does with data
+- A session check reads the case list at startup and after account navigation or return to the tab. **Auto-add cases from myUSCIS** is on by default. After the check succeeds, CaseLens saves new receipts from the list and visible receipt labels, including cases that load later while the panel is closed. Turn it off in **Settings** to add cases manually. The Add case form can still suggest receipts.
+- Case checks use the [detail, status and document routes](API-SCHEMA.md). A new receipt triggers a check. Subsequent checks are manual by default. Opt-in intervals run while the page is visible. Other tabs may also be active.
+- A separate user action opens USCIS processing times without a receipt or referrer. Selecting **Track with USPS** opens tools.usps.com with just the validated tracking number and no referrer. There are no automatic carrier lookups. Privacy mode hides these links. Your userscript manager may check GitHub for script updates. The userscript never sends case information to GitHub.
+- IndexedDB database `CaseLens-v2` holds saved receipt numbers, groups, nicknames, inquiry dates, selected response fields, event IDs and observation times, previous statuses, reported offices, historical document metadata, a change journal, and preferences. The journal can retain earlier wording, tracking numbers and field values after a record changes or disappears. Private exports include this history. Extra raw fields are kept only in this tab’s memory until replaced or cleared. Desktop notifications use a generic message.
+- Storage is unencrypted and scoped to the origin and browser profile. CaseLens cannot reliably distinguish users of different USCIS accounts in the same profile. Signing out takes the panel down and cancels in-flight work when detected. It does not erase saved data. Use a separate browser profile for each account.
+- CaseLens places office badges beside visible saved receipts on the account page, even with the panel closed. It uses saved status data and makes no extra requests for badges. Removing a case or signing out removes its badges from the page.
+- **Privacy mode** hides office badges on the account page and conceals identifiers, offices and free text in the panel. The surrounding account page remains visible and may include private information. Entering a new receipt still displays typed text. Masked reports include form identifiers, dates, flags and counts, which can still reveal facts about a case. Review every copy before sharing.
+- **Remove** deletes one local record and its history. A local SHA-256 hash of a removed or replaced receipt prevents automatic re-adding. This match key can be compared against a known receipt. Manually adding the case back clears its key.
+- **Settings → Erase everything** clears v2 records, history and match keys, resets preferences and keeps auto-add off until you enable it. Previously downloaded files, external calendar reminders and v1 storage remain. Clear site data for my.uscis.gov to remove prior local storage as well. Clearing site data may also sign you out and remove the site's own preferences.
 
-CaseLens reads immigration case data from my.uscis.gov using the browser's
-existing signed-in session, displays it in a panel on that page, and stores it
-in that browser.
-
-**Data handled:** personally identifiable information that USCIS returns about
-the signed-in account — name, mailing address, receipt numbers, document
-identifiers, case status text and event history — and page content from
-my.uscis.gov, which is read to discover the receipt numbers already printed on
-the account page.
-
-**Where it is stored:** `localStorage` on the my.uscis.gov origin, on the
-device, under keys prefixed `uscisTracker.`.
-
-**Where it is sent:** nowhere. CaseLens has no server, no account system, no
-analytics, no telemetry, no crash reporting and no advertising. It makes no
-network request other than read-only `GET` requests to my.uscis.gov, the site
-the user is already signed in to. Every URL it can construct is built from a
-single `ENDPOINTS` map in the source.
-
-**Who it is shared with:** no one. Nothing is sold, transferred or disclosed to
-any third party. There is no third party.
-
-## Data the user moves themselves
-
-Three features write data out of the panel, and all three require a
-deliberate action:
-
-- **Export** downloads a JSON records file to the device: everything USCIS
-  returned about the cases on the latest successful check — including names,
-  addresses, and full receipt numbers, regardless of the "Hide receipt
-  numbers" setting — plus the changes CaseLens observed between checks. It is
-  a personal record, not a backup; nothing imports it.
-- **Copy summary** places case text on the clipboard.
-- **Print** builds a document — a full record or a masked copy, chosen at
-  print time — and hands it to the browser's own print dialog, where the user
-  saves or prints it themselves. Chosen as "Full record", it carries names,
-  addresses, and full receipt numbers.
-
-Where those files then go is outside CaseLens's control.
-
-## Retention and deletion
-
-Stored data persists until deleted. **Settings → Erase everything** removes all
-of it from that browser.
-
-Uninstalling the extension does not clear it, because the data belongs to the
-my.uscis.gov origin rather than to the extension. To remove it after
-uninstalling, clear site data for my.uscis.gov.
-
-Anything stored is visible to anyone using the same browser profile. There is
-no password on the panel.
-
-## Permissions
-
-The extensions declare no `permissions`, no `host_permissions` and no
-background worker. They register one content script, matching
-`https://my.uscis.gov/*`. The userscript runs with `@grant none`.
-
-That single match pattern is host access, and the browser will say so at
-install: the extension can read and change data on my.uscis.gov. That is
-accurate — a panel drawn onto the page can do both, and reading the page is how
-CaseLens finds the receipt numbers already printed on it. It requests nothing on
-any other site.
-
-## Verifying this
-
-The source is three files, published under the MIT license at
-<https://github.com/itsericqiu/uscis-caselens>. The shipped extension is a
-build-time concatenation of those files, and `node scripts/build.js --check`
-proves the published copies are byte-identical to the source. The requests
-CaseLens makes are visible in any browser's network inspector.
-
-## Contact
-
-<https://github.com/itsericqiu/uscis-caselens/issues>
+Read the [account terms](https://myaccount.uscis.gov/legal-terms) and [security notes](../SECURITY.md).

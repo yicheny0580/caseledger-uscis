@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+msg_file="${1:-}"
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+  echo "commit-msg hook: missing commit message file" >&2
+  exit 1
+fi
+
+subject=$(awk '!/^[[:space:]]*#/ && NF { print; exit }' "$msg_file")
+
+case "$subject" in
+  "Merge "*)
+    exit 0
+    ;;
+esac
+
+pattern='^(feat|fix|docs|refactor|test|ci|chore|perf|style|build|revert)(\([a-z0-9._/-]+\))?!?: [^[:space:]].*$'
+if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+  cat >&2 <<EOF
+Invalid commit message subject:
+  $subject
+
+Commits must follow strict Conventional Commits:
+  <type>[optional (scope)][optional !]: <description>
+
+Allowed types: feat, fix, docs, refactor, test, ci, chore, perf, style, build, revert
+Examples:
+  feat: add timeline sharing preview
+  fix(ui): keep office badges out of document filenames
+  refactor!: replace legacy export format
+EOF
+  exit 1
+fi
+
+if [ "${#subject}" -gt 100 ]; then
+  cat >&2 <<EOF
+Commit message subject is too long (${#subject} > 100 chars):
+  $subject
+EOF
+  exit 1
+fi

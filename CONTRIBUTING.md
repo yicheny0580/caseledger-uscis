@@ -42,4 +42,10 @@ npm run test:mutations
 
 ## Commits and releases
 
-Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and review [docs/PUBLISHING.md](docs/PUBLISHING.md) before modifying release metadata.
+Enable the tracked Conventional Commits hook once after cloning:
+
+```sh
+npm run hooks
+```
+
+Commit subjects must follow strict [Conventional Commits](https://www.conventionalcommits.org/) (`<type>[(scope)][!]: <description>`, ≤ 100 chars), enforced locally by `.githooks/commit-msg` and in CI by `scripts/check-commits.ts`. GitHub Release notes are generated automatically from `CHANGELOG.md` and categorized commits via `scripts/release-notes.ts`. Review [docs/PUBLISHING.md](docs/PUBLISHING.md) before modifying release metadata.

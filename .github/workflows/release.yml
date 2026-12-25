@@ -21,16 +21,27 @@ jobs:
       contents: write
       actions: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: userscript
+          path: staging
       - name: Publish the exact tested files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum -c SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" caseledger.user.js SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          (cd staging && sha256sum -c SHA256SUMS)
+          node scripts/release-notes.ts "$GITHUB_REF_NAME" \
+            --checksum staging/SHA256SUMS \
+            --out staging/release-notes.md
+          gh release create "$GITHUB_REF_NAME" staging/caseledger.user.js staging/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file staging/release-notes.md
 
   publish-dist:
     needs: publish

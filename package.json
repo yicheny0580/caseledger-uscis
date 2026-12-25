@@ -21,6 +21,7 @@
     "test:mutations": "stryker run",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:browser && npm run verify",
     "verify": "node scripts/build.ts --check",
+    "hooks": "git config core.hooksPath .githooks",
     "screenshots": "npm run build && CASELEDGER_SCREENSHOTS=1 playwright test visual.spec.ts discovery.spec.ts timeline.spec.ts --project=chromium"
   },
   "dependencies": {

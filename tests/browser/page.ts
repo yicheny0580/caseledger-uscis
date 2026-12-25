@@ -77,18 +77,18 @@ export class Site {
   }
   async start() {
     await this.page.goto(url)
-    await this.page.addScriptTag({ path: 'dist/caselens.user.js' })
+    await this.page.addScriptTag({ path: 'dist/caseledger.user.js' })
     await expect.poll(() => this.calls.length).toBeGreaterThan(0)
   }
   get ui() {
-    return this.page.locator('#caselens-v2')
+    return this.page.locator('#caseledger')
   }
   button(name: string) {
     return this.ui.getByRole('button', { name, exact: true })
   }
   async open() {
     await this.start()
-    await this.button('CaseLens').click()
+    await this.button('CaseLedger').click()
   }
   async add(number = receipt, nickname = '') {
     await this.button('Add case').click()

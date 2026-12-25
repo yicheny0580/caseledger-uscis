@@ -66,8 +66,8 @@ export function Editor({
         {!row && autoAdd && (
           <p>
             {t(
-              'CaseLens adds cases from myUSCIS automatically. Use this form if a case is missing.',
-              'CaseLens agrega sus casos de myUSCIS automáticamente. Use este formulario si falta un caso.',
+              'CaseLedger adds cases from myUSCIS automatically. Use this form if a case is missing.',
+              'CaseLedger agrega sus casos de myUSCIS automáticamente. Use este formulario si falta un caso.',
             )}
           </p>
         )}
@@ -190,8 +190,8 @@ export function Editor({
             </label>
             <small id="inquiry-help">
               {t(
-                'The Action center reminds you to check this case. CaseLens never sends an inquiry.',
-                'El Centro de acción le recuerda que revise el caso. CaseLens nunca envía una consulta.',
+                'The Action center reminds you to check this case. CaseLedger never sends an inquiry.',
+                'El Centro de acción le recuerda que revise el caso. CaseLedger nunca envía una consulta.',
               )}
             </small>
           </div>
@@ -201,8 +201,8 @@ export function Editor({
         <label class="callout">
           <input type="checkbox" required />
           {t(
-            'Replace the original receipt and delete its saved history from CaseLens.',
-            'Sustituir el recibo original y eliminar su historial en CaseLens.',
+            'Replace the original receipt and delete its saved history from CaseLedger.',
+            'Sustituir el recibo original y eliminar su historial en CaseLedger.',
           )}
         </label>
       )}
@@ -306,8 +306,8 @@ export function Settings({
           </Switch>
           <small id="privacy-help">
             {t(
-              'Hide identifiers, office badges and free text in CaseLens.',
-              'Oculta los identificadores, las oficinas y el texto libre en CaseLens.',
+              'Hide identifiers, office badges and free text in CaseLedger.',
+              'Oculta los identificadores, las oficinas y el texto libre en CaseLedger.',
             )}
           </small>
         </div>
@@ -373,7 +373,7 @@ export function Settings({
         </button>
       </div>
       <small>
-        CaseLens v{__VERSION__} ·{' '}
+        CaseLedger v{__VERSION__} ·{' '}
         {t('Unofficial. Verify details with USCIS.', 'No oficial. Verifique los datos con USCIS.')}
       </small>
     </div>
@@ -397,12 +397,12 @@ export function Confirm({
       <p>
         {erase
           ? t(
-              'Delete all CaseLens v2 cases, history and preferences in this browser? Auto-add will stay off until you turn it back on in Settings.',
-              '¿Eliminar los casos, el historial y las preferencias de CaseLens v2 de este navegador? La opción de agregar casos automáticamente quedará desactivada hasta que la active en Preferencias.',
+              'Delete all CaseLedger cases, history and preferences in this browser? Auto-add will stay off until you turn it back on in Settings.',
+              '¿Eliminar todos los casos, el historial y las preferencias de CaseLedger de este navegador? La opción de agregar casos automáticamente quedará desactivada hasta que la active en Preferencias.',
             )
           : t(
-              'Delete this case and its history from CaseLens? It will stay removed until you add it back. Nothing at USCIS changes.',
-              '¿Eliminar este caso y su historial de CaseLens? Solo volverá si lo agrega manualmente. No se modifica nada en USCIS.',
+              'Delete this case and its history from CaseLedger? It will stay removed until you add it back. Nothing at USCIS changes.',
+              '¿Eliminar este caso y su historial de CaseLedger? Solo volverá si lo agrega manualmente. No se modifica nada en USCIS.',
             )}
       </p>
       <div class="line">

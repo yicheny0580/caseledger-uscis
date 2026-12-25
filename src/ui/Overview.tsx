@@ -69,8 +69,8 @@ export function Overview({
                       'Use Agregar caso para recuperar un caso eliminado o escribir un recibo nuevo.',
                     )
                   : t(
-                      'CaseLens adds cases as they appear on your myUSCIS page. You can also enter a receipt.',
-                      'CaseLens agrega los casos cuando aparecen en myUSCIS. También puede escribir un recibo.',
+                      'CaseLedger adds cases as they appear on your myUSCIS page. You can also enter a receipt.',
+                      'CaseLedger agrega los casos cuando aparecen en myUSCIS. También puede escribir un recibo.',
                     )
                 : t(
                     'Add a receipt or turn on auto-add in Settings.',

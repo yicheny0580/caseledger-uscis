@@ -21,7 +21,7 @@ export class Store extends Dexie {
   cases!: Table<RecordRow, string>
   settings!: Table<Preferences, string>
   dismissed!: Table<true, ArrayBuffer>
-  constructor(name = 'CaseLens-v2') {
+  constructor(name = 'CaseLedger') {
     super(name)
     this.version(1).stores({ cases: 'id,&receipt,addedAt', settings: '' })
     this.version(2).stores({ dismissed: '' })

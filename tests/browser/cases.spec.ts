@@ -131,7 +131,7 @@ test('same-title changes cause a private notification and remain unread across a
   site.source.detail.actionRequired = true
   await site.button('Refresh').click()
   await expect(site.button('Mark seen (2)')).toBeVisible()
-  await expect(page).toHaveTitle('["CaseLens","A saved case changed."]')
+  await expect(page).toHaveTitle('["CaseLedger","A saved case changed."]')
   await site.open()
   await site.ui.locator('aside .case-link').click()
   await site.button('Refresh').click()

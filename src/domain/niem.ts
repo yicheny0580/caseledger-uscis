@@ -1,4 +1,5 @@
-// CaseLens — USCIS event code dictionary
+// CaseLedger — USCIS event code dictionary
+// Adapted from upstream CaseLens (https://github.com/itsericqiu/uscis-caselens, MIT).
 //
 // Source: NIEM (National Information Exchange Model) open federal standard,
 // type scr:BenefitDocumentStatusCategoryCodeSimpleType (NIEM 2.1).

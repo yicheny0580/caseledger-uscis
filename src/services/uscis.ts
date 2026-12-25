@@ -78,7 +78,7 @@ export function discover(visible: string, fromList: string[]) {
 }
 
 // The account list can be empty while the page renders several case cards.
-// Observe the host document, outside CaseLens's shadow tree, including when
+// Observe the host document, outside CaseLedger's shadow tree, including when
 // the portal replaces the main element or fills in a label after page load.
 export function watchReceipts(
   found: string[],

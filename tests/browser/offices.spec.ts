@@ -61,10 +61,10 @@ test('account labels survive card replacement, stop on sign-out and respect priv
 }) => {
   site.pageReceipts = [receipt]
   await site.start()
-  const badge = page.locator('main [data-caselens-office]')
+  const badge = page.locator('main [data-caseledger-office]')
   await expect(badge).toHaveAttribute(
     'title',
-    'CaseLens · Reported office · National Benefits Center (NBC)',
+    'CaseLedger · Reported office · National Benefits Center (NBC)',
   )
   await expect(badge.locator('span')).toHaveText('NBC')
   await page.evaluate((number) => {
@@ -78,9 +78,9 @@ test('account labels survive card replacement, stop on sign-out and respect priv
     document.querySelector('main')?.append(unknown)
     document.querySelector('main p')?.replaceWith(card)
   }, receipt)
-  await expect(page.locator('main p a + [data-caselens-office]')).toHaveCount(1)
+  await expect(page.locator('main p a + [data-caseledger-office]')).toHaveCount(1)
   expect(await page.locator('main p').first().textContent()).toBe(receipt)
-  await site.button('CaseLens').click()
+  await site.button('CaseLedger').click()
   await site.button('Settings').click()
   await site.ui.getByLabel('Auto-add cases').uncheck()
   const privacy = site.ui.getByLabel('Privacy mode')
@@ -104,7 +104,7 @@ test('office changes refresh both views and missing data cannot imply a current 
   site.pageReceipts = [receipt]
   await site.open()
   const badge = site.ui.locator('.overviewrow .office-badge')
-  const native = page.locator('main [data-caselens-office] span')
+  const native = page.locator('main [data-caseledger-office] span')
   await expect(badge).toHaveText('NBC')
   const check = async (code: string) => {
     await site.button('Refresh all').click()

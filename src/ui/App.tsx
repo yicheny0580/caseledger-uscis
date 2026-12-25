@@ -82,9 +82,9 @@ export function App({ found, signOut }: Props) {
           if (!p.notify || !('Notification' in window) || Notification.permission !== 'granted')
             return
           try {
-            new Notification('CaseLens', {
+            new Notification('CaseLedger', {
               body: language(p.lang)('A saved case changed.', 'Cambió un caso guardado.'),
-              tag: 'caselens',
+              tag: 'caseledger',
             })
           } catch {
             /* The browser can disable notifications at any time. */
@@ -304,21 +304,21 @@ export function App({ found, signOut }: Props) {
   }
   return (
     <PreferencesContext.Provider value={prefs}>
-      <div class="lens" data-theme={theme} lang={prefs.lang}>
+      <div class="ledger" data-theme={theme} lang={prefs.lang}>
         <button
           type="button"
           class="launcher"
           title="Alt+U"
           onClick={() => setOpen(true)}
           aria-expanded={open}
-          aria-label="CaseLens"
+          aria-label="CaseLedger"
         >
           <Icon name="logo" />
-          CaseLens {total > 0 && <span class="badge">{total}</span>}
+          CaseLedger {total > 0 && <span class="badge">{total}</span>}
         </button>
         <dialog
           ref={dialog}
-          aria-label="CaseLens"
+          aria-label="CaseLedger"
           onCancel={(e) => {
             e.preventDefault()
             setOpen(false)
@@ -332,7 +332,7 @@ export function App({ found, signOut }: Props) {
                     <span class="brandmark">
                       <Icon name="logo" />
                     </span>
-                    CaseLens
+                    CaseLedger
                   </div>
                   <div class="line">
                     {all.some((r) => !r.archived) && (

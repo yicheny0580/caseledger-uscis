@@ -68,9 +68,10 @@ function Item({ item }: { item: TimelineRow }) {
   const [latest, ...earlier] = item.eventTimes ?? []
   const seen =
     item.firstSeenAt != null
-      ? [t('First seen by CaseLens', 'Detectado por CaseLens'), stamp(item.firstSeenAt, lang)].join(
-          ' ',
-        )
+      ? [
+          t('First seen by CaseLedger', 'Detectado por CaseLedger'),
+          stamp(item.firstSeenAt, lang),
+        ].join(' ')
       : undefined
   const date =
     item.observedAt != null
@@ -137,8 +138,8 @@ function Item({ item }: { item: TimelineRow }) {
                 <dd>
                   {item.titleSource === 'status'
                     ? t(
-                        'CaseLens used the title of a case status with the same event code.',
-                        'CaseLens usó el título de un estado del caso con el mismo código de evento.',
+                        'CaseLedger used the title of a case status with the same event code.',
+                        'CaseLedger usó el título de un estado del caso con el mismo código de evento.',
                       )
                     : t('NIEM event code dictionary', 'Diccionario de códigos de eventos NIEM')}
                 </dd>
@@ -219,8 +220,8 @@ export function Timeline({ row }: { row: Entry }) {
             )
           : filter === 'offices'
             ? t(
-                'Dates show when CaseLens detected each office change. A change alone cannot confirm a physical transfer.',
-                'Las fechas indican cuándo CaseLens detectó cada cambio de oficina. Un cambio por sí solo no confirma un traslado físico.',
+                'Dates show when CaseLedger detected each office change. A change alone cannot confirm a physical transfer.',
+                'Las fechas indican cuándo CaseLedger detectó cada cambio de oficina. Un cambio por sí solo no confirma un traslado físico.',
               )
             : filter === 'events'
               ? t(
@@ -228,8 +229,8 @@ export function Timeline({ row }: { row: Entry }) {
                   'Los eventos se ordenan por la actividad más reciente de USCIS. El registro puede crearse o actualizarse después del evento.',
                 )
               : t(
-                  'USCIS dates come from your records. “Observed” is when CaseLens saw a change in this browser.',
-                  'Las fechas de USCIS provienen de sus registros. “Detectado” indica cuándo CaseLens observó un cambio en este navegador.',
+                  'USCIS dates come from your records. “Observed” is when CaseLedger saw a change in this browser.',
+                  'Las fechas de USCIS provienen de sus registros. “Detectado” indica cuándo CaseLedger observó un cambio en este navegador.',
                 )}
       </p>
       {visible.length > 0 ? (

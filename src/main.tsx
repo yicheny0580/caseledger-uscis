@@ -13,9 +13,9 @@ function accountPage() {
 }
 
 function start() {
-  if (window.top !== window || !accountPage() || document.getElementById('caselens-v2')) return
+  if (window.top !== window || !accountPage() || document.getElementById('caseledger')) return
   const host = document.createElement('div')
-  host.id = 'caselens-v2'
+  host.id = 'caseledger'
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
   style.textContent = theme + styles
@@ -26,7 +26,7 @@ function start() {
   let url = location.href
   const life = new AbortController()
   const channel =
-    typeof BroadcastChannel === 'function' ? new BroadcastChannel('caselens-v2.session') : null
+    typeof BroadcastChannel === 'function' ? new BroadcastChannel('caseledger.session') : null
 
   function unmount() {
     render(null, panel)

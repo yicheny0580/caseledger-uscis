@@ -35,7 +35,7 @@ function anchors(root: HTMLElement) {
 
 function createBadge() {
   const host = document.createElement('span')
-  host.setAttribute('data-caselens-office', '')
+  host.setAttribute('data-caseledger-office', '')
   host.setAttribute('role', 'img')
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
@@ -82,7 +82,7 @@ export class AccountBadges {
       if (!anchor.isConnected || !info) continue
       const badge = this.badges.get(anchor) ?? createBadge()
       if (badge.text.dataset.theme !== this.theme) badge.text.dataset.theme = this.theme
-      const title = `CaseLens · ${info.title}`
+      const title = `CaseLedger · ${info.title}`
       if (badge.host.title !== title) {
         badge.host.title = title
         badge.host.setAttribute('aria-label', title)

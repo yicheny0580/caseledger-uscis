@@ -74,13 +74,13 @@ test('timeline shows individual first observations across a reload and backdated
   await site.open()
   await site.ui.locator('.case-link').click()
   await site.button('Timeline').click()
-  const events = site.ui.locator('.timeline li').filter({ hasText: 'First seen by CaseLens' })
+  const events = site.ui.locator('.timeline li').filter({ hasText: 'First seen by CaseLedger' })
   await expect(events).toHaveCount(2)
   await expect(events.filter({ hasText: 'FTA0' })).toContainText(
-    'First seen by CaseLens Dec 1, 2026',
+    'First seen by CaseLedger Dec 1, 2026',
   )
   await expect(events.filter({ hasText: 'NEW0' })).toContainText(
-    'First seen by CaseLens Dec 3, 2026',
+    'First seen by CaseLedger Dec 3, 2026',
   )
   await expect(events.filter({ hasText: 'NEW0' })).toContainText('May 11, 2026')
 })

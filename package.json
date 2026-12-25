@@ -1,11 +1,11 @@
 {
-  "name": "uscis-caselens",
-  "version": "2.0.4",
+  "name": "caseledger-uscis",
+  "version": "2.0.5",
   "private": true,
   "type": "module",
   "description": "A local case monitor for the signed-in USCIS account page",
   "license": "SEE LICENSE IN LICENSE",
-  "homepage": "https://github.com/yicheny0580/uscis-caselens",
+  "homepage": "https://github.com/yicheny0580/caseledger-uscis",
   "engines": {
     "node": ">=26.15.1 <27"
   },
@@ -21,7 +21,7 @@
     "test:mutations": "stryker run",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:browser && npm run verify",
     "verify": "node scripts/build.ts --check",
-    "screenshots": "npm run build && CASELENS_SCREENSHOTS=1 playwright test visual.spec.ts discovery.spec.ts timeline.spec.ts --project=chromium"
+    "screenshots": "npm run build && CASELEDGER_SCREENSHOTS=1 playwright test visual.spec.ts discovery.spec.ts timeline.spec.ts --project=chromium"
   },
   "dependencies": {
     "dexie": "4.4.7",

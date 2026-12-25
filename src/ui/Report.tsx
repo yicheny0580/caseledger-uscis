@@ -23,7 +23,7 @@ function Preview({
   const bool = (v: boolean | null | undefined) => (v == null ? '—' : v ? (es ? 'Sí' : 'Yes') : 'No')
   return (
     <section class="preview">
-      <h2>CaseLens · {es ? 'Resumen no oficial' : 'Unofficial case report'}</h2>
+      <h2>CaseLedger · {es ? 'Resumen no oficial' : 'Unofficial case report'}</h2>
       <p>
         {full
           ? es
@@ -122,7 +122,8 @@ function Preview({
                 <p>
                   {event.eventCode} ·{' '}
                   {when(event.eventTimestamp ?? event.eventDateTime, lang, true)} ·{' '}
-                  {t('First seen by CaseLens', 'Detectado por CaseLens')} {stamp(firstSeenAt, lang)}
+                  {t('First seen by CaseLedger', 'Detectado por CaseLedger')}{' '}
+                  {stamp(firstSeenAt, lang)}
                 </p>
               ))}
               {row.record.initialOffice && (
@@ -167,7 +168,7 @@ export function Report({ rows, selected }: { rows: Entry[]; selected?: string })
     const win = window.open('about:blank', '_blank')
     if (!win) return setBlocked(true)
     win.opener = null
-    win.document.title = 'CaseLens'
+    win.document.title = 'CaseLedger'
     win.document.documentElement.lang = lang
     const style = win.document.createElement('style')
     style.textContent = `
@@ -221,7 +222,7 @@ export function Report({ rows, selected }: { rows: Entry[]; selected?: string })
             type="button"
             disabled={!data.length}
             onClick={() =>
-              download('caselens.json', JSON.stringify(data, null, 2), 'application/json')
+              download('caseledger.json', JSON.stringify(data, null, 2), 'application/json')
             }
           >
             {t('Download JSON', 'Descargar JSON')}

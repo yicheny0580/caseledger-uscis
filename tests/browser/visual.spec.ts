@@ -63,7 +63,7 @@ test('the built panel remains usable with host styles, keyboard and dark mode', 
   await expect(site.button('Remove')).toHaveCSS('font-size', '13px')
   const take = async (name: string) => {
     await page.mouse.move(0, 0)
-    if (process.env.CASELENS_SCREENSHOTS && browserName === 'chromium')
+    if (process.env.CASELEDGER_SCREENSHOTS && browserName === 'chromium')
       await dialog.screenshot({ animations: 'disabled', path: `docs/screenshots/${name}.png` })
   }
   await take('case')
@@ -128,7 +128,7 @@ test('appearance follows the system until overridden and also applies to portal 
   await site.button('Settings').click()
   const dialog = site.ui.getByRole('dialog')
   const appearance = site.ui.getByLabel('Appearance')
-  const badge = page.locator('main [data-caselens-office] span')
+  const badge = page.locator('main [data-caseledger-office] span')
   const check = async (scheme: 'light' | 'dark') => {
     await expect(dialog).toHaveCSS('color-scheme', scheme)
     await expect(badge).toHaveCSS('color-scheme', scheme)
@@ -138,7 +138,7 @@ test('appearance follows the system until overridden and also applies to portal 
     )
   }
   await check('light')
-  if (process.env.CASELENS_SCREENSHOTS && browserName === 'chromium') {
+  if (process.env.CASELEDGER_SCREENSHOTS && browserName === 'chromium') {
     await page.mouse.move(0, 0)
     await dialog.screenshot({ animations: 'disabled', path: 'docs/screenshots/settings.png' })
   }
@@ -199,7 +199,7 @@ test('scroll stays inside the dialog across views and the page unlocks on close 
     expect(await page.evaluate(() => window.scrollY)).toBe(210)
     await expect(site.ui.getByRole('dialog')).toBeVisible()
   }
-  await site.button('CaseLens').click()
+  await site.button('CaseLedger').click()
   await expect(site.ui.locator('.alertrow').first()).toBeVisible()
   await check()
   await site.ui.locator('.case-link').click()
@@ -211,7 +211,7 @@ test('scroll stays inside the dialog across views and the page unlocks on close 
   expect(await page.evaluate(() => window.scrollY)).toBe(210)
   await page.mouse.wheel(0, 140)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(210)
-  await site.button('CaseLens').click()
+  await site.button('CaseLedger').click()
   await expect(root).toHaveCSS('overflow-y', 'hidden')
   await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="#logout"]')?.click())
   await expect(root).toHaveCSS('overflow-y', 'auto')

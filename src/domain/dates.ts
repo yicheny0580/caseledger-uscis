@@ -70,9 +70,9 @@ export function calendar(value: DateValue, now: Date, uid: string) {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//CaseLens//Reminder//EN',
+    'PRODID:-//CaseLedger//Reminder//EN',
     'BEGIN:VEVENT',
-    `UID:${uid}@caselens.local`,
+    `UID:${uid}@caseledger.local`,
     `DTSTAMP:${compact(now)}`,
     start,
     'SUMMARY:Appointment',

@@ -65,7 +65,7 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   )
   await expect(list).toContainText('National Benefits Center (NBC) → Nebraska Service Center (NSC)')
   const take = async (name: string) => {
-    if (process.env.CASELENS_SCREENSHOTS && browserName === 'chromium') {
+    if (process.env.CASELEDGER_SCREENSHOTS && browserName === 'chromium') {
       await page.mouse.move(0, 0)
       await site.ui
         .getByRole('dialog')
@@ -105,7 +105,7 @@ test('one ordered timeline keeps office changes, repeated events, revisions and 
   await expect(late.locator('.timeline-meta')).toContainText('Recorded · Aug 9, 2026')
   await expect(late.locator('[data-time=date]')).toContainText('Jun 5, 2026')
   await late.locator('summary').click()
-  await expect(late.locator('details small')).toContainText('First seen by CaseLens Aug 10, 2026')
+  await expect(late.locator('details small')).toContainText('First seen by CaseLedger Aug 10, 2026')
   await expect(late.locator('dl')).toContainText('backdated')
   const main = site.ui.locator('main')
   for (const width of [320, 375, 430, 768]) {
@@ -201,7 +201,7 @@ test('the latest record activity leads, identical times collapse and cross-day U
   await expect(later.locator('[data-time=date]')).toContainText('Dec 7, 2026')
   await expect(rows.last().locator('.event-stamp')).toHaveCount(1)
   await expect(rows.last().locator('.timeline-meta')).toContainText('Event time · Dec 7, 2026')
-  if (process.env.CASELENS_SCREENSHOTS && browserName === 'chromium') {
+  if (process.env.CASELEDGER_SCREENSHOTS && browserName === 'chromium') {
     await page.mouse.move(0, 0)
     await site.ui
       .getByRole('dialog')
@@ -211,7 +211,7 @@ test('the latest record activity leads, identical times collapse and cross-day U
   await expect(later.locator('dl')).toContainText('same event code')
   await expect(later.locator('dl')).toContainText('synthetic-created')
   await expect(later.locator('dl')).toContainText(recorded)
-  await expect(later.locator('details small')).toContainText('First seen by CaseLens Dec 26')
+  await expect(later.locator('details small')).toContainText('First seen by CaseLedger Dec 26')
   await page.setViewportSize({ width: 320, height: 740 })
   expect(await site.ui.locator('main').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
 })

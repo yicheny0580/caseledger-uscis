@@ -37,8 +37,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: CaseLens version
-      description: Shown in the bottom-right corner of the panel, e.g. `v2.0.0`.
+      label: CaseLedger version
+      description: Shown in the bottom-right corner of the panel, e.g. `v2.0.5`.
     validations:
       required: true
   - type: input

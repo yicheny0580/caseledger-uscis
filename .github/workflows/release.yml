@@ -29,5 +29,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" caselens.user.js SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" caseledger.user.js SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

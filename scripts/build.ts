@@ -4,9 +4,9 @@ import { type BuildOptions, build, context } from 'esbuild'
 import metadata from '../package.json' with { type: 'json' }
 
 const { homepage, version } = metadata
-const source = `${homepage}/releases/latest/download/caselens.user.js`
+const source = `${homepage}/releases/latest/download/caseledger.user.js`
 const header = `// ==UserScript==
-// @name         CaseLens — Unofficial USCIS Case Tracker
+// @name         CaseLedger — Unofficial USCIS Case Tracker
 // @namespace    ${homepage}
 // @version      ${version}
 // @description  See updates, notices and case history in your signed-in USCIS account.
@@ -41,12 +41,12 @@ const options: BuildOptions = {
   target: ['chrome120', 'firefox121', 'safari17.4'],
   charset: 'utf8',
   loader: { '.css': 'text' },
-  outfile: 'dist/caselens.user.js',
+  outfile: 'dist/caseledger.user.js',
   define: { __VERSION__: JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
   banner: { js: header },
   footer: {
     js: `/*
-MITNC-1.0 covers this fork's original contributions. Upstream CaseLens code
+MITNC-1.0 covers CaseLedger's original contributions. Upstream CaseLens code
 and bundled dependencies retain the separate terms included below.
 
 ${notices}
@@ -58,7 +58,7 @@ ${notices}
 if (process.argv.includes('--watch')) await (await context(options)).watch()
 else if (process.argv.includes('--check')) {
   const result = await build({ ...options, write: false })
-  const file = readFileSync('dist/caselens.user.js', 'utf8')
+  const file = readFileSync('dist/caseledger.user.js', 'utf8')
   assert.equal(
     file === result.outputFiles[0]?.text,
     true,

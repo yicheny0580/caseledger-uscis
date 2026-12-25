@@ -17,7 +17,7 @@ test('all listed and visible cases load once before opening, including late page
     document.querySelector('main')?.append(card)
   }, fourth)
   await expect.poll(() => site.calls.length).toBe(13)
-  await site.button('CaseLens').click()
+  await site.button('CaseLedger').click()
   await expect(site.button('Refresh all')).toBeEnabled()
   const rows = site.ui.locator('.overviewrow')
   await expect(rows).toHaveCount(4)
@@ -118,7 +118,7 @@ test('the manual form needs only a receipt and explains the optional fields', as
   await expect(form.getByLabel('Nickname')).toHaveAccessibleDescription(/form number/)
   await expect(form.getByLabel('Group')).toHaveAccessibleDescription(/filter/)
   await expect(form.getByLabel('Inquiry reminder')).toHaveAccessibleDescription(/never sends/)
-  if (process.env.CASELENS_SCREENSHOTS && browserName === 'chromium') {
+  if (process.env.CASELEDGER_SCREENSHOTS && browserName === 'chromium') {
     await page.mouse.move(0, 0)
     await site.ui
       .getByRole('dialog')

@@ -1,23 +1,28 @@
 # Privacy and storage
 
-CaseLedger runs only on top-level account pages at `https://my.uscis.gov/account*`. It uses your browser's signed-in session for same-origin, read-only `GET` requests with `@grant none` and `@noframes`. There is no analytics, remote runtime code, credential collection, background worker, or external server.
+CaseLedger runs strictly inside your signed-in `my.uscis.gov` tab. It never sends case data to an external server, never asks for login credentials, and includes no analytics or tracking.
 
-## Network and requests
+## What network requests happen
 
-- **Session & discovery:** At startup and when returning to the tab or navigating within `/account`, CaseLedger checks the case list endpoint and scans visible receipt labels. With **Auto-add cases from myUSCIS** enabled (default), new receipts are saved and checked sequentially, even with the panel closed. Turn auto-add off in **Settings** to manage receipts manually.
-- **Case checks:** Each check queries the [detail, status, and document endpoints](API-SCHEMA.md). Subsequent refreshes are manual unless you enable an optional interval (which runs only while the tab is visible).
-- **External links & updates:** Clicking the USCIS processing times link opens `egov.uscis.gov/processing-times/` without a receipt or referrer. Clicking **Track with USPS** opens `tools.usps.com` with only the validated tracking number and `no-referrer`; no automatic carrier lookups occur, and Privacy mode hides these links. Your userscript manager may check GitHub Releases for script updates—CaseLedger itself never sends case data to GitHub.
+- **Reading your account:** While signed in on `https://my.uscis.gov/account*`, CaseLedger makes same-origin, read-only `GET` requests using your existing browser session to read your case list, details, status, and document metadata (see [Data sources](API-SCHEMA.md)).
+- **When checks run:** With **Auto-add** on (default), newly visible receipts are checked once automatically. Later checks happen only when you click **Refresh**, or on an opt-in interval while the tab is visible.
+- **Links you click:**
+  - Opening USCIS processing times navigates to `egov.uscis.gov/processing-times/` without a receipt or referrer.
+  - Clicking **Track with USPS** opens `tools.usps.com` with only the validated tracking number and no referrer. No automatic carrier lookups occur, and Privacy mode hides external links.
+- **Script updates:** Your userscript manager may check GitHub Releases for newer versions of `caseledger.user.js`. CaseLedger itself never contacts GitHub or sends any case data there.
 
-## Local storage and shared profiles
+## What is saved in your browser
 
-- **IndexedDB (`CaseLedger`):** Stores saved receipt numbers, nicknames, groups, inquiry dates, validated response fields, event observation times, previous statuses, reported offices, historical document metadata, a local change journal, and preferences. The journal can retain earlier status text, tracking numbers, and field values after a record changes or disappears, and private exports include this history. Unmodeled raw fields stay in tab memory only.
-- **Browser-profile scope:** Local storage is unencrypted and scoped to the `my.uscis.gov` origin in your browser profile. CaseLedger cannot reliably distinguish different USCIS accounts sharing one browser profile—use a separate browser profile per account.
-- **Sign-out & page badges:** Signing out unmounts the panel, clears portal office badges, and cancels in-flight requests, but does not erase saved local data. Portal office badges read saved data only and make no extra network requests. Desktop notifications use a generic body with no case details.
+- **Local database (`IndexedDB` → `CaseLedger`):** Stores saved receipt numbers, nicknames, groups, inquiry dates, validated case fields, event observation times, previous statuses, reported offices, historical document metadata, a change journal, and your preferences.
+  - Because the journal tracks changes over time, it can retain earlier status text, tracking numbers, and field values after USCIS updates or removes them. Private exports include this history.
+  - Unmodeled raw response fields stay in tab memory only and are cleared when the tab closes.
+- **Shared browser profiles:** Data is stored unencrypted per browser profile for `my.uscis.gov`. Anyone signed into USCIS in the same browser profile can see saved CaseLedger records—use a separate browser profile for each account.
+- **Sign-out & notifications:** Signing out closes the panel, removes portal office badges, and cancels in-flight requests, but leaves saved local records intact until you erase them. Portal office badges read local data only. Desktop notifications use a generic message with no case details.
 
-## Privacy mode and deletion
+## Privacy mode and deleting data
 
-- **Privacy mode:** Hides office badges on the account page and conceals identifiers, offices, external links, and free text inside the panel. The underlying myUSCIS page stays visible, typing in the Add case field remains visible, and masked reports still contain form codes, dates, flags, and counts—review any copy before sharing.
-- **Remove:** Deletes one case and its history, keeping a local SHA-256 hash of the receipt so auto-add does not immediately re-add it. (A hash can still be matched against a known receipt; manually adding the receipt clears it.)
-- **Erase everything:** In **Settings**, clears all CaseLedger cases, history, and removal hashes, resets preferences, and leaves auto-add off until re-enabled. Previously downloaded files and external calendar reminders remain on your device. Clearing browser site data for `my.uscis.gov` also wipes origin storage (and signs you out).
+- **Privacy mode:** Hides office badges on `my.uscis.gov` and conceals receipt numbers, offices, external links, and free text inside the panel. Keep in mind that the underlying myUSCIS page remains visible, text typed into **Add case** remains visible, and masked reports still contain form codes, dates, flags, and counts—always review before sharing.
+- **Remove a single case:** Deletes that case and its history, storing only a local SHA-256 hash so auto-add will not re-add it automatically. (A known receipt can still be matched against that hash; adding the receipt back manually removes the hash.)
+- **Erase everything:** **Settings → Erase everything** clears all saved cases, history, and removal hashes, resets preferences, and turns auto-add off. Files you already downloaded and external calendar reminders stay on your device. Clearing browser site data for `my.uscis.gov` also clears all origin storage and signs you out.
 
-See [SECURITY.md](../SECURITY.md) for trust boundaries and input handling.
+For technical trust boundaries and vulnerability reporting, see [SECURITY.md](../SECURITY.md).

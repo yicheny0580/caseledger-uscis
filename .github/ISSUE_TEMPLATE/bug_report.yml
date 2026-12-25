@@ -15,8 +15,8 @@ body:
         reproduce a bug.
 
         If you think you have found a security or privacy problem, please do not
-        file it here — see [SECURITY.md](../blob/main/SECURITY.md) for the
-        private reporting route.
+        file it here — see [SECURITY.md](https://github.com/yicheny0580/caseledger-uscis/blob/main/SECURITY.md)
+        for the private reporting route.
   - type: textarea
     id: what-happened
     attributes:

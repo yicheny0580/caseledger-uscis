@@ -1,18 +1,31 @@
 # Contributing to CaseLedger
 
-Use the Node version in [`.node-version`](.node-version) and install dependencies with `npm ci --ignore-scripts`. Run `npm run watch` during development, and test `dist/caseledger.user.js` only against synthetic fixtures or your own authorized account.
+## Quick start
 
-## Source layout
+Use the Node version in [`.node-version`](.node-version) and install dependencies without running lifecycle scripts:
 
-- `src/main.tsx` — gates the signed-in account page and manages the shadow root and session lifecycle.
-- `src/services/uscis.ts` — same-origin read-only requests and receipt discovery.
-- `src/domain/schema.ts` — Zod schemas separating the public developer API contract from observed account envelopes (see [docs/API-SCHEMA.md](docs/API-SCHEMA.md)).
-- `src/domain/` — case model, date/timezone handling, change reconciliation, timeline assembly, NIEM dictionary, and masked-report projection.
-- `src/services/storage.ts` & `src/services/refresh.ts` — atomic IndexedDB storage and serialized, cancellable case checks.
-- `src/ui/` — Preact components, isolated styles, and host-page office badges. Keep controls keyboard accessible and provide both English and Spanish copy.
-- `scripts/build.ts` — bundles TypeScript, inline CSS, and license notices into `dist/caseledger.user.js`, reading version and URLs from `package.json`.
+```sh
+npm ci --ignore-scripts
+npm run build
+```
 
-## Checks
+- Built output: **`dist/caseledger.user.js`** (gitignored; bundles styles, runtime dependencies, NIEM dictionary, and all license notices).
+- Live rebuild during development: `npm run watch`.
+- Test only against synthetic fixtures or your own authorized account. Never commit real receipt numbers, responses, or screenshots.
+
+## Repository layout
+
+| Path | Responsibility |
+| --- | --- |
+| `src/main.tsx` | Account-page gate, shadow root, and session lifecycle |
+| `src/services/uscis.ts` | Same-origin read-only requests and receipt discovery |
+| `src/services/storage.ts`, `refresh.ts` | Transactional IndexedDB persistence and cancellable check queue |
+| `src/domain/schema.ts` | Zod decoders for public and account API envelopes (see [API-SCHEMA.md](docs/API-SCHEMA.md)) |
+| `src/domain/` | Case model, date/timezone logic, reconciliation, timeline, NIEM dictionary, masked reports |
+| `src/ui/` | Preact components, isolated CSS, and portal office badges (keep keyboard accessible + EN/ES copy) |
+| `scripts/build.ts` | Bundles and verifies `dist/caseledger.user.js` using metadata from `package.json` |
+
+## Verification suite
 
 ```sh
 npx playwright install chromium webkit firefox
@@ -21,11 +34,11 @@ npm run check
 npm run test:mutations
 ```
 
-- **Unit & property tests (`npm test`):** Vitest, `fast-check` properties, and `fake-indexeddb` storage scenarios. Include negative cases for new fields and date formats.
-- **Browser tests (`npm run test:browser`):** Builds the userscript and runs Playwright across Chromium, WebKit, and Firefox against intercepted synthetic pages (any request outside fixture routes fails the test). PDF export checks run in Chromium. On macOS, Playwright points `MOZ_APP_DATA` to `test-results/firefox-data` to [keep Firefox test data isolated from personal profiles](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536).
-- **Verification & screenshots:** `npm run verify` validates reproducible output, license notices, and `@grant none` boundaries. `npm run screenshots` regenerates the synthetic documentation screenshots.
-- **Mutation tests (`npm run test:mutations`):** Runs Stryker on change detection, observations, document matching, delivery links, and report projection (report written to `reports/mutation/mutation.html`). Never commit real case data to fixtures, tests, traces, or docs.
+- **Unit & property tests (`npm test`):** Vitest, `fast-check`, and `fake-indexeddb`. Add negative cases for new fields and date formats.
+- **Browser tests (`npm run test:browser`):** Runs Playwright across Chromium, WebKit, and Firefox against intercepted synthetic pages (unexpected network requests fail the test; PDF export checks run in Chromium). On macOS, `MOZ_APP_DATA` points to `test-results/firefox-data` to [isolate Firefox test profiles](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536).
+- **Bundle verification & screenshots:** `npm run verify` confirms byte-for-byte reproducibility, license notices, and `@grant none`. `npm run screenshots` refreshes the synthetic images in `docs/screenshots/`.
+- **Mutation tests (`npm run test:mutations`):** Runs Stryker on change detection, observations, document matching, delivery links, and report projection (`reports/mutation/mutation.html`). `package.json` pins a patched `minimatch` override for Stryker—revisit when upgrading Stryker.
 
-`package.json` pins a patched `minimatch` override for Stryker; revisit it when upgrading Stryker and rerun `npm run test:mutations`.
+## Commits and releases
 
-Use Conventional Commits for release notes and review [docs/PUBLISHING.md](docs/PUBLISHING.md) before changing release metadata.
+Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and review [docs/PUBLISHING.md](docs/PUBLISHING.md) before modifying release metadata.

@@ -1,12 +1,16 @@
 # Security
 
-Report suspected vulnerabilities privately through [GitHub Security Advisories](https://github.com/yicheny0580/caseledger-uscis/security/advisories/new) when enabled, or contact the maintainer privately. Never include real receipt numbers, raw USCIS responses, screenshots, credentials, or session data in reports.
+## Reporting a vulnerability
+
+Report suspected security or privacy issues privately through [GitHub Security Advisories](https://github.com/yicheny0580/caseledger-uscis/security/advisories/new) when enabled, or contact the maintainer privately.
+
+Never include real receipt numbers, raw USCIS responses, screenshots of real cases, credentials, or session data in any report.
 
 ## Trust boundaries
 
-- **Execution scope:** CaseLedger runs as a single userscript with `@grant none` and `@noframes` on `https://my.uscis.gov/account*`. It uses your browser's existing signed-in session for read-only same-origin GET requests to [undocumented account endpoints](docs/API-SCHEMA.md) and never collects login credentials.
-- **Host & browser trust:** The browser profile, host page, other scripts with origin access, and userscript manager are trusted. Shadow DOM isolates styles only—it is not a security boundary. Use a dedicated browser profile, review manager permissions, and verify release `SHA256SUMS`.
-- **Fail-closed parsing & rendering:** HTTP redirects, HTML login pages, and invalid session probes fail closed and unmount the panel. Responses are validated at runtime with Zod, and receipt identifiers are checked before committing. All remote text renders through escaped text nodes—response HTML is never injected into the DOM, and document download URLs are never constructed from opaque IDs.
-- **Transactional writes:** Refresh commits verify inside a single IndexedDB transaction that the saved case still matches its original identity and active request ticket before updating case data and the change journal.
+- **Execution scope:** CaseLedger is a single userscript with `@grant none` and `@noframes`, scoped to `https://my.uscis.gov/account*`. It performs same-origin, read-only `GET` requests using the existing browser session and never handles credentials.
+- **Trusted environment:** The browser profile, host page, other scripts with origin access, and userscript manager are inside the trust boundary. Shadow DOM isolates styles only and is not a security boundary. Use a dedicated browser profile, audit manager permissions, and verify release `SHA256SUMS`.
+- **Fail-closed parsing and rendering:** Redirects, HTML login responses, and invalid session probes fail closed and unmount the panel. All payloads are validated at runtime with Zod and matched against the expected receipt before committing. Remote text is rendered exclusively via escaped text nodes—response HTML is never inserted into the DOM, and document download URLs are never synthesized from opaque IDs.
+- **Transactional storage:** Refresh commits verify inside one IndexedDB transaction that the saved record still matches its original identity and active request ticket before writing updated case data and journal entries.
 
-See [Privacy and storage](docs/PRIVACY.md) for data retention, shared-profile limitations, and erasure details.
+See [Privacy and storage](docs/PRIVACY.md) for data retention, shared-profile limits, and erasure behavior.

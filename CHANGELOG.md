@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.9
+
+- Converted **Share timeline** into a floating popover overlay inside the panel with backdrop dismiss and `Escape` handling, preferred NIEM event descriptions over generic status titles across both the main timeline and share output, and sorted shared backdated API events by latest activity timestamp.
+- Replaced browser-native `<select>` chrome with a CSP-safe custom chevron, symmetric padding, and a refined focus ring across the Share popover, Settings, and sidebar filter.
+- Added a local live-reload preview sandbox (`npm run dev`) with synthetic myUSCIS fixtures and state simulators (office transfer, silent update, document revision, `503` outage, `403` restricted, and IndexedDB reset).
+- Enforced Conventional Commits via a tracked `.githooks/commit-msg` hook and CI check, and automated structured GitHub Release notes with linked commits, highlights, checksums, and compare links.
+
 ## 2.0.8
 
 - Added **Share timeline** on the **Timeline** tab: a neutral, non-sensitive plain-text preview and copy flow with **UTC** and US time zone switching (including API events, silent record updates, and reported office changes while omitting receipt numbers, names, filenames, free text, and opaque IDs).

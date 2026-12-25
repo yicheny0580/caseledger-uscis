@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CaseLedger — Unofficial USCIS Case Tracker
 // @namespace    https://github.com/yicheny0580/caseledger-uscis
-// @version      2.0.6
+// @version      2.0.7
 // @description  See updates, notices and case history in your signed-in USCIS account.
 // @match        https://my.uscis.gov/account/*
 // @match        https://my.uscis.gov/account
@@ -13739,6 +13739,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (!parsed) return;
     return (Date.parse(localDay(now)) - Date.parse(parsed.day)) / dayMs;
   }
+  function relativeDays(value, lang, now = /* @__PURE__ */ new Date()) {
+    const days = daysSince(value, now);
+    if (days == null || days < 0) return;
+    if (days === 0) return lang === "es" ? "hoy" : "today";
+    if (days === 1) return lang === "es" ? "hace 1 día" : "1 day ago";
+    return lang === "es" ? `hace ${days} días` : `${days} days ago`;
+  }
   function when(value, lang, withTime = false) {
     const parsed = parseDate(value);
     if (!parsed) return "—";
@@ -14409,6 +14416,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         row.seen = Math.max(row.seen, number3);
       });
     }
+    seenAll(entries) {
+      if (!entries.length) return Promise.resolve();
+      return this.transaction("rw", this.cases, async () => {
+        for (const { id: id2, number: number3 } of entries) {
+          await this.cases.where("id").equals(id2).modify((row) => {
+            row.seen = Math.max(row.seen, number3);
+          });
+        }
+      });
+    }
     archive(id2, archived) {
       return this.cases.update(id2, { archived, ticket: void 0 });
     }
@@ -14651,6 +14668,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 3e4);
   }
+  async function copyText(text2, host = document.body) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text2);
+        return true;
+      }
+    } catch {
+    }
+    const area = document.createElement("textarea");
+    area.value = text2;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;inset:-9999px;opacity:0";
+    host.append(area);
+    try {
+      area.select();
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
+  }
 
   // src/domain/report.ts
   function safeForm(row) {
@@ -14770,7 +14809,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     inbox: "M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5",
     chevron: "M9 5l7 7-7 7",
     menu: "M3 6h18M3 12h18M3 18h18",
-    check: "M4 12l5 5 11-11"
+    check: "M4 12l5 5 11-11",
+    github: "M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4 M9 18c-4.51 2-5-2-7-2",
+    eye: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+    eyeOff: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49 M14.084 14.158a3 3 0 0 1-4.242-4.242 M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143 M2 2l20 20",
+    copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
   };
   function Icon({ name }) {
     return /* @__PURE__ */ createVNode2(
@@ -14786,6 +14829,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         "stroke-linejoin": "round",
         "aria-hidden": "true",
         children: /* @__PURE__ */ createVNode2("path", { d: icons[name] })
+      }
+    );
+  }
+  function CopyButton({
+    value,
+    label: label3,
+    copiedLabel,
+    text: text2,
+    class: className = "subtle copy-btn"
+  }) {
+    const [copied, setCopied] = useState(false);
+    const timer = useRef(void 0);
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+    async function copy(host) {
+      if (!await copyText(value, host)) return;
+      setCopied(true);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 1800);
+    }
+    return /* @__PURE__ */ createVNode2(
+      "button",
+      {
+        type: "button",
+        class: className,
+        "data-copied": copied || void 0,
+        "aria-label": copied ? copiedLabel : label3,
+        title: copied ? copiedLabel : label3,
+        onClick: (e) => void copy(e.currentTarget.closest("dialog") ?? document.body),
+        children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: copied ? "check" : "copy" }),
+          text2 && /* @__PURE__ */ createVNode2("span", { children: copied ? copiedLabel : text2 })
+        ]
       }
     );
   }
@@ -14821,11 +14896,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       full && name && /* @__PURE__ */ createVNode2("span", { class: "office-name", "aria-hidden": "true", children: name })
     ] });
   }
-  function Receipt({ number: number3, full = false }) {
-    const { hide: hide2 } = useContext(OfficeContext);
+  function Receipt({
+    number: number3,
+    full = false,
+    copyable = false
+  }) {
+    const { hide: hide2, lang } = useContext(OfficeContext);
     if (hide2) return null;
+    const t = language(lang);
     return /* @__PURE__ */ createVNode2("span", { class: "receipt", children: [
       /* @__PURE__ */ createVNode2("span", { class: "receipt-number", children: number3 }),
+      copyable && /* @__PURE__ */ createVNode2(
+        CopyButton,
+        {
+          value: number3,
+          label: t("Copy receipt number", "Copiar número de recibo"),
+          copiedLabel: t("Copied", "Copiado"),
+          class: "subtle copy-inline"
+        }
+      ),
       /* @__PURE__ */ createVNode2(OfficeBadge, { number: number3, full })
     ] });
   }
@@ -16003,7 +16092,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       ] })
     ] });
   }
-  function Details({ row }) {
+  function Details({ row, now }) {
     const { lang, t, hide: hide2 } = usePrefs();
     const d = row.detail.last?.value;
     const s = row.status.last?.value;
@@ -16017,14 +16106,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       el?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "center" });
     }
-    const days = daysSince(filed(row));
+    const filedAt = filed(row);
+    const filedAge = relativeDays(filedAt, lang, now);
+    const updatedAt = d?.updatedAtTimestamp ?? d?.updatedAt ?? s?.modifiedDate;
+    const updatedAge = relativeDays(updatedAt, lang, now);
     const yes = (v) => v == null ? t("Unknown", "Desconocido") : v ? t("Yes", "Sí") : t("No", "No");
     const { office, saved } = reportedOffice(row);
     const facts = [
-      [
-        t("Filed", "Presentado"),
-        when(filed(row), lang) + (days != null && days >= 0 ? ` · ${days}${t(" days ago", " días atrás")}` : "")
-      ],
+      [t("Filed", "Presentado"), [when(filedAt, lang), filedAge].filter(Boolean).join(" · ")],
       [
         saved ? t("Last known office", "Última oficina conocida") : t("Reported jurisdiction", "Jurisdicción indicada"),
         !hide2 && officeLabel(office) || "—"
@@ -16033,7 +16122,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       [t("Closed", "Cerrado"), yes(d?.closed)],
       [
         t("Record updated", "Registro actualizado"),
-        when(d?.updatedAtTimestamp ?? d?.updatedAt ?? s?.modifiedDate, lang, true)
+        [when(updatedAt, lang, true), updatedAge].filter(Boolean).join(" · ")
       ],
       [t("Filing channel", "Canal de presentación"), !hide2 && d?.elisChannelType || "—"],
       [
@@ -16141,6 +16230,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function Case({
     row,
     index,
+    now,
     raw,
     pending,
     retry,
@@ -16165,7 +16255,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         /* @__PURE__ */ createVNode2("div", { class: "case-heading", children: [
           !hide2 && /* @__PURE__ */ createVNode2("div", { class: "line receipt-line", children: [
             row.nickname && form(row) && /* @__PURE__ */ createVNode2("span", { class: "form-code", children: form(row) }),
-            /* @__PURE__ */ createVNode2(Receipt, { number: row.receipt, full: true })
+            /* @__PURE__ */ createVNode2(Receipt, { number: row.receipt, full: true, copyable: true })
           ] }),
           /* @__PURE__ */ createVNode2("h2", { children: /* @__PURE__ */ createVNode2(Label, { row, index }) }),
           !hide2 && /* @__PURE__ */ createVNode2("div", { class: "muted", children: row.detail.last?.value.formName })
@@ -16238,7 +16328,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             name
           )
         ) }),
-        tab === 0 && !missing && /* @__PURE__ */ createVNode2(Details, { row }),
+        tab === 0 && !missing && /* @__PURE__ */ createVNode2(Details, { row, now }),
         tab === 1 && /* @__PURE__ */ createVNode2(Timeline, { row }),
         tab === 2 && /* @__PURE__ */ createVNode2(Documents, { row }),
         tab === 3 && !hide2 && /* @__PURE__ */ createVNode2(Fragment, { children: [
@@ -16247,12 +16337,23 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             "Respuestas privadas de la última consulta en esta pestaña. Los campos adicionales solo se conservan en memoria."
           ) }),
           !raw && /* @__PURE__ */ createVNode2("p", { children: t("Refresh to view source data.", "Actualice para ver los datos de origen.") }),
-          sources.map(
-            (k) => raw?.[k] && /* @__PURE__ */ createVNode2("details", { children: [
+          sources.map((k) => {
+            const text2 = raw?.[k] ? JSON.stringify(raw[k], null, 2) : void 0;
+            return text2 && /* @__PURE__ */ createVNode2("details", { class: "source-json", children: [
               /* @__PURE__ */ createVNode2("summary", { children: k }),
-              /* @__PURE__ */ createVNode2("pre", { children: JSON.stringify(raw[k], null, 2) })
-            ] }, k)
-          )
+              /* @__PURE__ */ createVNode2("div", { class: "source-tools", children: /* @__PURE__ */ createVNode2(
+                CopyButton,
+                {
+                  value: text2,
+                  label: t("Copy JSON", "Copiar JSON"),
+                  copiedLabel: t("Copied", "Copiado"),
+                  text: t("Copy JSON", "Copiar JSON"),
+                  class: "copy-json"
+                }
+              ) }),
+              /* @__PURE__ */ createVNode2("pre", { children: text2 })
+            ] }, k);
+          })
         ] })
       ] })
     ] });
@@ -16584,12 +16685,47 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           t("Erase everything", "Borrar todo")
         ] })
       ] }),
-      /* @__PURE__ */ createVNode2("small", { children: [
-        "CaseLedger v",
-        "2.0.6",
-        " ·",
-        " ",
-        t("Unofficial. Verify details with USCIS.", "No oficial. Verifique los datos con USCIS.")
+      /* @__PURE__ */ createVNode2("div", { class: "settings-footer", children: [
+        /* @__PURE__ */ createVNode2("small", { children: [
+          "CaseLedger v",
+          "2.0.7",
+          " ·",
+          " ",
+          t(
+            "Unofficial. Verify details with USCIS.",
+            "No oficial. Verifique los datos con USCIS."
+          )
+        ] }),
+        /* @__PURE__ */ createVNode2("div", { class: "line", children: [
+          /* @__PURE__ */ createVNode2(
+            "a",
+            {
+              class: "footer-link",
+              href: "https://github.com/yicheny0580/caseledger-uscis",
+              target: "_blank",
+              rel: "noopener noreferrer",
+              referrerPolicy: "no-referrer",
+              children: [
+                /* @__PURE__ */ createVNode2(Icon, { name: "github" }),
+                "GitHub"
+              ]
+            }
+          ),
+          /* @__PURE__ */ createVNode2(
+            "a",
+            {
+              class: "footer-link",
+              href: `${"https://github.com/yicheny0580/caseledger-uscis"}/issues`,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              referrerPolicy: "no-referrer",
+              children: [
+                t("Report an issue", "Reportar un problema"),
+                /* @__PURE__ */ createVNode2(Icon, { name: "external" })
+              ]
+            }
+          )
+        ] })
       ] })
     ] });
   }
@@ -16630,6 +16766,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     add,
     available,
     pending,
+    markAllSeen,
     now,
     archived
   }) {
@@ -16645,6 +16782,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       inquiry: t("Review inquiry date", "Revisar fecha de consulta")
     };
     const changed = rows.filter((r) => unread(r) > 0);
+    const unreadTotal = changed.reduce((n, r) => n + unread(r), 0);
     const errors = rows.filter((row) => sources.some((k) => row[k].error));
     const checking = rows.some((row) => pending(row.id));
     const filters = [
@@ -16749,20 +16887,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             " ",
             /* @__PURE__ */ createVNode2("span", { class: "count", children: rows.length })
           ] }),
-          !!(changed.length || errors.length) && /* @__PURE__ */ createVNode2("div", { class: "filters", children: filters.filter((f) => f.rows.length).map((f) => /* @__PURE__ */ createVNode2(
-            "button",
-            {
-              type: "button",
-              "aria-pressed": f === selected,
-              onClick: () => setFilter(f.key),
-              children: [
-                f.label,
-                " ",
-                f.key !== "all" && f.rows.length
-              ]
-            },
-            f.key
-          )) })
+          !!(changed.length || errors.length) && /* @__PURE__ */ createVNode2("div", { class: "line overview-tools", children: [
+            !archived && unreadTotal > 0 && /* @__PURE__ */ createVNode2("button", { type: "button", class: "subtle mark-all", onClick: markAllSeen, children: [
+              /* @__PURE__ */ createVNode2(Icon, { name: "check" }),
+              t("Mark all seen", "Marcar todo visto")
+            ] }),
+            /* @__PURE__ */ createVNode2("div", { class: "filters", children: filters.filter((f) => f.rows.length).map((f) => /* @__PURE__ */ createVNode2(
+              "button",
+              {
+                type: "button",
+                "aria-pressed": f === selected,
+                onClick: () => setFilter(f.key),
+                children: [
+                  f.label,
+                  " ",
+                  f.key !== "all" && f.rows.length
+                ]
+              },
+              f.key
+            )) })
+          ] })
         ] }),
         /* @__PURE__ */ createVNode2("div", { class: "records", children: [...selected.rows].sort((a, b) => unread(b) - unread(a)).map((row) => {
           const status2 = row.status.last?.value;
@@ -17272,6 +17416,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           {
             row,
             index: all.indexOf(row) + 1,
+            now,
             pending: queue.pending(row.id),
             raw: queue.raw.get(row.id),
             retry: () => queue.run(row.id),
@@ -17290,7 +17435,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         {
           ...{ rows, all, archived, select, add, now },
           available: available.length,
-          pending: (id2) => queue.pending(id2)
+          pending: (id2) => queue.pending(id2),
+          markAllSeen: () => write(
+            db.seenAll(
+              rows.filter((r) => !r.archived && unread(r) > 0).map((r) => ({ id: r.id, number: r.journal[0]?.number ?? 0 }))
+            )
+          )
         }
       );
     }
@@ -17353,6 +17503,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
                       /* @__PURE__ */ createVNode2(Icon, { name: "report" }),
                       /* @__PURE__ */ createVNode2("span", { children: t("Print & export", "Imprimir y exportar") })
                     ]
+                  }
+                ),
+                /* @__PURE__ */ createVNode2(
+                  "button",
+                  {
+                    type: "button",
+                    class: "subtle",
+                    "aria-pressed": prefs.hide,
+                    "aria-label": prefs.hide ? t("Show private details", "Mostrar datos privados") : t("Hide private details", "Ocultar datos privados"),
+                    title: prefs.hide ? t("Privacy mode on", "Modo privado activado") : t("Privacy mode", "Modo privado"),
+                    onClick: () => write(db.settings.put({ ...prefs, hide: !prefs.hide }, "prefs")),
+                    children: /* @__PURE__ */ createVNode2(Icon, { name: prefs.hide ? "eyeOff" : "eye" })
                   }
                 ),
                 /* @__PURE__ */ createVNode2(
@@ -17481,11 +17643,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
                 "Unofficial · Check your USCIS notices",
                 "No oficial · Revise los avisos de USCIS"
               ) }),
-              /* @__PURE__ */ createVNode2("span", { children: [
-                /* @__PURE__ */ createVNode2(Icon, { name: "shield" }),
-                t("This browser only", "Solo este navegador"),
-                " · v",
-                "2.0.6"
+              /* @__PURE__ */ createVNode2("span", { class: "footer-meta", children: [
+                /* @__PURE__ */ createVNode2("span", { class: "footer-status", children: [
+                  /* @__PURE__ */ createVNode2(Icon, { name: "shield" }),
+                  t("This browser only", "Solo este navegador"),
+                  " · v",
+                  "2.0.7"
+                ] }),
+                /* @__PURE__ */ createVNode2(
+                  "a",
+                  {
+                    class: "footer-link",
+                    href: "https://github.com/yicheny0580/caseledger-uscis",
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    referrerPolicy: "no-referrer",
+                    "aria-label": t("GitHub repository", "Repositorio en GitHub"),
+                    title: t("Source on GitHub", "Código fuente en GitHub"),
+                    children: [
+                      /* @__PURE__ */ createVNode2(Icon, { name: "github" }),
+                      /* @__PURE__ */ createVNode2("span", { children: "GitHub" })
+                    ]
+                  }
+                )
               ] })
             ] })
           ] }) })
@@ -18152,6 +18332,8 @@ footer {
   font-size: 11px;
 }
 footer span,
+footer a,
+.settings-footer a,
 .today,
 .kicker,
 .text-link,
@@ -18160,6 +18342,88 @@ footer span,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.footer-meta {
+  gap: 10px;
+}
+.footer-link {
+  margin: 0;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 2px 5px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+.footer-link:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.footer-link svg {
+  width: 14px;
+  height: 14px;
+}
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.settings-footer .line {
+  gap: 6px;
+}
+.settings-footer .footer-link {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.copy-inline {
+  min-height: 24px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.copy-inline svg {
+  width: 13px;
+  height: 13px;
+}
+.copy-inline:enabled:hover {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: transparent;
+}
+.source-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.copy-json {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.copy-json svg {
+  width: 14px;
+  height: 14px;
+}
+button[data-copied="true"],
+button[data-copied="true"]:enabled:hover {
+  color: var(--success);
+}
+.overview-tools {
+  gap: 8px;
+}
+.mark-all {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.mark-all svg {
+  width: 14px;
+  height: 14px;
 }
 button > svg,
 footer svg,
@@ -19109,8 +19373,20 @@ button.danger:enabled:hover {
     padding: 9px 13px;
     font-size: 10px;
   }
-  footer svg {
+  .footer-status svg {
     display: none;
+  }
+  .footer-meta {
+    gap: 6px;
+  }
+  .footer-link {
+    padding: 2px 3px;
+  }
+  footer .footer-link span {
+    display: none;
+  }
+  header .subtle {
+    padding: 7px;
   }
   .tabs {
     width: 100%;
@@ -19128,6 +19404,21 @@ button.danger:enabled:hover {
   }
 }
 @media (max-width: 385px) {
+  header {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .brandmark {
+    width: 28px;
+    height: 28px;
+  }
+  header .subtle {
+    padding: 6px;
+  }
   .tabs button {
     padding-inline: 3px;
     font-size: 11px;

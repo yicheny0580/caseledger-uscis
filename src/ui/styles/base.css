@@ -1,0 +1,350 @@
+:host {
+  all: initial;
+  color-scheme: light;
+}
+.ledger {
+  color: var(--ink);
+  font:
+    14px / 1.5 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  width: min(1080px, 95vw);
+  height: min(790px, 93dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 64px -12px #0004,
+    0 6px 16px -8px #0002;
+  overscroll-behavior: none;
+}
+dialog::backdrop {
+  background: rgb(9 9 11 / 45%);
+}
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+pre {
+  margin: 0;
+}
+h2,
+h3,
+h4 {
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+h2 {
+  font-size: 25px;
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-size: 17px;
+}
+h4 {
+  font-size: 15px;
+}
+strong {
+  font-weight: 600;
+}
+p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+a {
+  font-weight: 500;
+  color: var(--ink);
+  text-underline-offset: 3px;
+  display: inline-block;
+  margin-top: 12px;
+}
+svg {
+  flex: none;
+}
+small,
+.muted,
+dt,
+footer {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+}
+small {
+  display: block;
+}
+pre,
+code {
+  font:
+    12px / 1.6 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+pre {
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 9px;
+  margin-block: 10px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+}
+button,
+input:not([type="checkbox"]),
+select {
+  min-height: 36px;
+}
+button {
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.3;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+button:enabled:hover,
+select:hover {
+  background: var(--soft);
+  border-color: color-mix(in srgb, var(--ink) 10%, var(--line));
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 60%, transparent);
+  outline-offset: 1px;
+}
+main:focus {
+  outline: none;
+}
+.primary,
+.launcher {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: transparent;
+}
+.primary:enabled:hover,
+.launcher:enabled:hover {
+  background: color-mix(in srgb, var(--primary) 90%, var(--paper));
+  border-color: transparent;
+}
+.danger {
+  color: var(--danger);
+}
+.subtle {
+  background: none;
+  box-shadow: none;
+  border-color: transparent;
+  padding: 7px 9px;
+  color: var(--muted);
+}
+.subtle[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--active);
+}
+.launcher {
+  position: fixed;
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 2147483600;
+  border-radius: 999px;
+  padding: 11px 17px;
+  box-shadow:
+    0 4px 12px #0002,
+    0 1px 3px #0002;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.brand,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brand {
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  flex: none;
+}
+.brand svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+.spread {
+  justify-content: space-between;
+}
+.layout {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  gap: 10px;
+}
+header {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+footer {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.canvas {
+  display: grid;
+  grid-template-columns: 249px 1fr;
+  min-height: 0;
+}
+aside,
+main {
+  overflow: auto;
+  overscroll-behavior: none;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+aside {
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+  padding: 22px 15px;
+}
+aside > .primary,
+.case-link {
+  width: 100%;
+}
+
+aside select {
+  margin: 2px 0 12px;
+}
+.case-link {
+  justify-content: space-between;
+  text-align: left;
+  padding: 11px 10px;
+  gap: 9px;
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid transparent;
+  margin-bottom: 3px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.case-link small {
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+.case-link[aria-pressed="true"] {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: var(--shadow-xs);
+  color: var(--ink);
+}
+.badge {
+  display: inline-grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  min-width: 19px;
+  min-height: 19px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+}
+.launcher .badge {
+  background: var(--on-primary);
+  color: var(--primary);
+}
+main {
+  padding: 25px 32px 36px;
+}
+main > .back {
+  display: none;
+}
+section,
+main > h3,
+.tools,
+form {
+  margin-top: 18px;
+}
+.flow {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0;
+}
+.flow > button {
+  justify-self: start;
+}
+label {
+  display: block;
+  font-weight: 500;
+}
+input:not([type="checkbox"]),
+select {
+  display: block;
+  width: 100%;
+  padding: 8px 11px;
+  margin-top: 6px;
+  font-weight: 400;
+}
+input:not([type="checkbox"]):focus-visible,
+select:focus-visible {
+  border-color: var(--ring);
+  outline-offset: 0;
+}
+input[type="checkbox"] {
+  margin: 0 8px 0 0;
+  accent-color: var(--primary);
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}

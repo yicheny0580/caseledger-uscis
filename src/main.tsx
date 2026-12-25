@@ -1,7 +1,12 @@
 import { render } from 'preact'
 import { origin, session } from './services/uscis'
 import { App } from './ui/App'
-import styles from './ui/styles.css'
+import baseStyles from './ui/styles/base.css'
+import caseStyles from './ui/styles/case.css'
+import chromeStyles from './ui/styles/chrome.css'
+import formStyles from './ui/styles/forms.css'
+import responsiveStyles from './ui/styles/responsive.css'
+import timelineStyles from './ui/styles/timeline.css'
 import theme from './ui/theme.css'
 
 function accountPage() {
@@ -18,7 +23,15 @@ function start() {
   host.id = 'caseledger'
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
-  style.textContent = theme + styles
+  style.textContent = [
+    theme,
+    baseStyles,
+    formStyles,
+    chromeStyles,
+    caseStyles,
+    timelineStyles,
+    responsiveStyles,
+  ].join('\n')
   const panel = document.createElement('div')
   shadow.append(style, panel)
   let probe: AbortController | undefined

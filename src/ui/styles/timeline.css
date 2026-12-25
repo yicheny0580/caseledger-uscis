@@ -1,0 +1,220 @@
+.timeline-actions {
+  gap: 8px;
+}
+.share-toggle {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.share-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.share-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+}
+.share-bar {
+  gap: 10px;
+}
+.share-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.share-zone select {
+  width: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.share-copy {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.share-copy svg {
+  width: 14px;
+  height: 14px;
+}
+.share-box button.share-copy {
+  margin-top: 0;
+}
+.share-preview {
+  margin: 12px 0 8px;
+  max-height: 280px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.timeline-filters {
+  flex-wrap: wrap;
+}
+.timeline-filters button {
+  flex: auto;
+  gap: 5px;
+}
+.timeline-filters span {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-help,
+.timeline-empty {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.timeline-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 16px;
+}
+.timeline {
+  list-style: none;
+  padding: 0 0 0 8px;
+  margin: 23px 0 0;
+}
+.timeline li {
+  --dot: var(--ink);
+  --halo: var(--soft);
+  position: relative;
+  border-left: 2px solid var(--line);
+  padding: 0 0 22px 22px;
+}
+.timeline li[data-observed="true"] {
+  --dot: var(--blue);
+  --halo: var(--cool);
+}
+.timeline li[data-kind="office"] {
+  --dot: var(--warn);
+  --halo: var(--warm);
+}
+.timeline li:last-child {
+  border-color: transparent;
+  padding-bottom: 0;
+}
+.timeline li::before {
+  position: absolute;
+  content: "";
+  left: -6px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 4px var(--halo);
+}
+.timeline-meta {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.event-stamp {
+  font-variant-numeric: tabular-nums;
+}
+.utc-time {
+  display: inline-block;
+  margin-inline-start: 7px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.timeline details > small {
+  margin-top: 8px;
+}
+.timeline-type {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dot);
+  background: var(--halo);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.timeline h4 {
+  margin: 6px 0 3px;
+  line-height: 1.4;
+}
+.timeline code {
+  color: var(--ink);
+  background: var(--soft);
+  padding: 3px 6px;
+  border-radius: 5px;
+  white-space: normal;
+}
+.timeline p {
+  margin: 3px 0;
+  font-size: 13px;
+}
+.timeline small + small {
+  margin-top: 3px;
+}
+.timeline details {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.timeline dl {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  margin-top: 7px;
+  border-radius: 10px;
+  padding: 4px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.timeline dl > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 26%) 1fr;
+  gap: 10px;
+  padding: 8px 0;
+}
+.timeline dl > div + div {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .timeline-meta:has(.event-stamp) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+  .stamp-separator {
+    display: none;
+  }
+  .event-stamp time,
+  .event-stamp .utc-time {
+    display: block;
+    width: fit-content;
+  }
+  .event-stamp .utc-time {
+    margin: 3px 0;
+  }
+  .timeline dl > div {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .timeline li {
+    padding-left: 17px;
+  }
+  .timeline-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .timeline-filters {
+    width: 100%;
+  }
+  .timeline-filters button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}

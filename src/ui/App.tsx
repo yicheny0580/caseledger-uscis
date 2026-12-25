@@ -1,17 +1,18 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { defaults, type Entry, type Preferences, unread } from '../domain/model'
-import { sources } from '../domain/schema'
 import { language } from '../domain/summary'
 import { Refresh } from '../services/refresh'
 import { Store } from '../services/storage'
 import { watchReceipts } from '../services/uscis'
 import { AccountBadges } from './accountBadges'
 import { Case } from './Case'
-import { Icon, Label, PreferencesContext } from './common'
-import { Confirm, Editor, Settings } from './Forms'
+import { Footer, Header, Sidebar } from './Chrome'
+import { Icon, PreferencesContext } from './common'
+import { Editor } from './Editor'
 import { Overview } from './Overview'
-import { Receipt, ReceiptProvider } from './Receipt'
+import { ReceiptProvider } from './Receipt'
+import { Confirm, Settings } from './Settings'
 
 type Page = 'home' | 'case' | 'add' | 'edit' | 'remove' | 'settings' | 'erase'
 type Route = { page: Page; active?: string; archived: boolean; group: string }
@@ -335,141 +336,24 @@ export function App({ found, signOut }: Props) {
           {open && (
             <ReceiptProvider rows={all} lang={prefs.lang} hide={prefs.hide}>
               <div class="layout">
-                <header>
-                  <div class="brand">
-                    <span class="brandmark">
-                      <Icon name="logo" />
-                    </span>
-                    CaseLedger
-                  </div>
-                  <div class="line">
-                    {all.some((r) => !r.archived) && (
-                      <button
-                        type="button"
-                        class="subtle"
-                        disabled={queue.working}
-                        onClick={refreshAll}
-                        aria-label={t('Refresh all', 'Actualizar todo')}
-                      >
-                        <Icon name="refresh" />
-                        <span>{t('Refresh all', 'Actualizar todo')}</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      class="subtle"
-                      aria-pressed={prefs.hide}
-                      aria-label={
-                        prefs.hide
-                          ? t('Show private details', 'Mostrar datos privados')
-                          : t('Hide private details', 'Ocultar datos privados')
-                      }
-                      title={
-                        prefs.hide
-                          ? t('Privacy mode on', 'Modo privado activado')
-                          : t('Privacy mode', 'Modo privado')
-                      }
-                      onClick={() =>
-                        write(db.settings.put({ ...prefs, hide: !prefs.hide }, 'prefs'))
-                      }
-                    >
-                      <Icon name={prefs.hide ? 'eyeOff' : 'eye'} />
-                    </button>
-                    <button
-                      type="button"
-                      class="subtle"
-                      aria-label={t('Settings', 'Preferencias')}
-                      onClick={() => setPage('settings')}
-                    >
-                      <Icon name="settings" />
-                    </button>
-                    <button
-                      type="button"
-                      class="subtle"
-                      aria-label={t('Close', 'Cerrar')}
-                      onClick={() => setOpen(false)}
-                    >
-                      <Icon name="close" />
-                    </button>
-                  </div>
-                </header>
+                <Header
+                  canRefresh={all.some((r) => !r.archived)}
+                  working={queue.working}
+                  refreshAll={refreshAll}
+                  togglePrivacy={() =>
+                    write(db.settings.put({ ...prefs, hide: !prefs.hide }, 'prefs'))
+                  }
+                  openSettings={() => setPage('settings')}
+                  close={() => setOpen(false)}
+                />
                 <div class="canvas">
-                  <aside>
-                    <button type="button" class="primary" onClick={add}>
-                      <Icon name="add" />
-                      {t('Add case', 'Agregar caso')}
-                    </button>
-                    <div class="rail-nav">
-                      <button
-                        type="button"
-                        class="subtle"
-                        aria-pressed={!archived && page === 'home'}
-                        onClick={() => navigate({ ...overview, archived: false })}
-                      >
-                        <Icon name="grid" />
-                        {t('All cases', 'Todos')}
-                      </button>
-                      <button
-                        type="button"
-                        class="subtle"
-                        aria-pressed={archived}
-                        onClick={() => navigate({ ...overview, archived: true })}
-                      >
-                        <Icon name="archive" />
-                        {t('Archive', 'Archivo')}
-                      </button>
-                    </div>
-                    {!prefs.hide && groups.length > 0 && (
-                      <select
-                        aria-label={t('Filter group', 'Filtrar grupo')}
-                        value={group}
-                        onChange={(e) => navigate({ ...overview, group: e.currentTarget.value })}
-                      >
-                        <option value="">{t('All groups', 'Todos los grupos')}</option>
-                        {groups.map((g) => (
-                          <option key={g} value={g}>
-                            {g}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <div class="case-list">
-                      {rows.length > 0 && (
-                        <div class="rail-label">
-                          {t('Receipts', 'Recibos')} <span>{rows.length}</span>
-                        </div>
-                      )}
-                      {rows.map((r) => (
-                        <button
-                          type="button"
-                          key={r.id}
-                          class="case-link"
-                          aria-pressed={active === r.id && page === 'case'}
-                          onClick={() => select(r.id)}
-                        >
-                          <span
-                            class={`rail-dot ${queue.pending(r.id) ? 'pending' : sources.some((k) => r[k].error) ? 'failed' : r.archived ? 'archived' : ''}`}
-                          />
-                          <span class="rail-name">
-                            <Label row={r} index={all.indexOf(r) + 1} />
-                            {!prefs.hide && (
-                              <small>
-                                <Receipt number={r.receipt} />
-                              </small>
-                            )}
-                            {queue.pending(r.id) ? (
-                              <small>{t('Checking…', 'Consultando…')}</small>
-                            ) : (
-                              sources.some((k) => r[k].error) && (
-                                <small class="fail">{t('Check failed', 'Error de consulta')}</small>
-                              )
-                            )}
-                          </span>
-                          {unread(r) > 0 && <span class="badge">{unread(r)}</span>}
-                        </button>
-                      ))}
-                    </div>
-                  </aside>
+                  <Sidebar
+                    {...{ all, rows, groups, group, archived, page, active, add, select }}
+                    pending={(id) => queue.pending(id)}
+                    showAll={() => navigate({ ...overview, archived: false })}
+                    showArchived={() => navigate({ ...overview, archived: true })}
+                    setGroup={(next) => navigate({ ...overview, group: next })}
+                  />
                   <main ref={main} tabIndex={-1}>
                     {page !== 'home' && (
                       <button type="button" class="subtle back" onClick={() => navigate(overview)}>
@@ -497,32 +381,7 @@ export function App({ found, signOut }: Props) {
                     {view()}
                   </main>
                 </div>
-                <footer>
-                  <span>
-                    {t(
-                      'Unofficial · Check your USCIS notices',
-                      'No oficial · Revise los avisos de USCIS',
-                    )}
-                  </span>
-                  <span class="footer-meta">
-                    <span class="footer-status">
-                      <Icon name="shield" />
-                      {t('This browser only', 'Solo este navegador')} · v{__VERSION__}
-                    </span>
-                    <a
-                      class="footer-link"
-                      href={__HOMEPAGE__}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      referrerPolicy="no-referrer"
-                      aria-label={t('GitHub repository', 'Repositorio en GitHub')}
-                      title={t('Source on GitHub', 'Código fuente en GitHub')}
-                    >
-                      <Icon name="github" />
-                      <span>GitHub</span>
-                    </a>
-                  </span>
-                </footer>
+                <Footer />
               </div>
             </ReceiptProvider>
           )}

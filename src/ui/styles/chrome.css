@@ -1,0 +1,350 @@
+.brandmark,
+.glyph,
+.empty-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.brandmark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--on-primary);
+  background: var(--primary);
+  box-shadow: var(--shadow-xs);
+}
+header .subtle:hover:enabled,
+.rail-nav .subtle:hover:enabled {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--ink);
+}
+header .line {
+  gap: 6px;
+}
+header .subtle:last-child {
+  margin-left: 3px;
+}
+footer {
+  font-size: 11px;
+}
+footer span,
+footer a,
+.settings-footer a,
+.today,
+.kicker,
+.text-link,
+.delivery a,
+.fresh summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.footer-meta {
+  gap: 10px;
+}
+.footer-link {
+  margin: 0;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 2px 5px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+.footer-link:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.footer-link svg {
+  width: 14px;
+  height: 14px;
+}
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.settings-footer .line {
+  gap: 6px;
+}
+.settings-footer .footer-link {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.copy-inline {
+  min-height: 24px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.copy-inline svg {
+  width: 13px;
+  height: 13px;
+}
+.copy-inline:enabled:hover {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: transparent;
+}
+.source-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.copy-json {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.copy-json svg {
+  width: 14px;
+  height: 14px;
+}
+button[data-copied="true"],
+button[data-copied="true"]:enabled:hover {
+  color: var(--success);
+}
+button.primary[data-copied="true"],
+button.primary[data-copied="true"]:enabled:hover {
+  color: var(--on-primary);
+}
+.overview-tools {
+  gap: 8px;
+}
+.mark-all {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.mark-all svg {
+  width: 14px;
+  height: 14px;
+}
+button > svg,
+footer svg,
+.today svg,
+.kicker svg,
+.tools svg,
+.delivery svg,
+.text-link svg,
+.fresh svg {
+  width: 16px;
+  height: 16px;
+}
+.rail-nav {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 17px;
+  flex-direction: column;
+}
+.rail-nav button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-inline: 12px;
+}
+.rail-nav button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.rail-label {
+  font-weight: 500;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding: 18px 11px 9px;
+}
+.rail-label span {
+  font-size: 11px;
+}
+.rail-name {
+  flex: 1;
+}
+.rail-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 8px;
+  background: var(--success);
+  flex: none;
+  align-self: flex-start;
+  margin-top: 5px;
+}
+.rail-dot.failed {
+  background: #e29a35;
+}
+.rail-dot.pending {
+  background: var(--blue);
+}
+.rail-dot.archived {
+  background: var(--muted);
+}
+.case-link:hover:enabled {
+  border-color: var(--line);
+  background: var(--card);
+}
+.today {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.page-heading {
+  margin-bottom: 16px;
+}
+.agenda,
+.records,
+.doc-list,
+.revision,
+.slab,
+.clear {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.agenda,
+.records,
+.doc-list {
+  overflow: hidden;
+}
+.alertrow,
+.overviewrow,
+.doc-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 15px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  justify-content: flex-start;
+}
+.alertrow + .alertrow,
+.overviewrow + .overviewrow,
+.doc-row + .doc-row {
+  box-shadow: inset 0 1px var(--line);
+}
+.alertrow:focus-visible,
+.overviewrow:focus-visible,
+.tabs button:focus-visible,
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+.alert-title,
+.row-title {
+  flex: 1;
+}
+.alert-title small {
+  text-wrap: balance;
+}
+.alert-date {
+  text-align: right;
+}
+.alert-date strong {
+  font-size: 13px;
+}
+.alertrow small,
+.overviewrow small {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.alertrow > svg,
+.overviewrow > svg {
+  color: var(--muted);
+  width: 16px;
+  transition: transform 150ms ease;
+}
+.alertrow:hover > svg,
+.overviewrow:hover > svg {
+  transform: translateX(2px);
+  color: var(--ink);
+}
+.glyph {
+  width: 37px;
+  height: 37px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.glyph svg {
+  width: 19px;
+  height: 19px;
+}
+.action .glyph,
+.evidence .glyph,
+.request-card .glyph {
+  background: var(--warm);
+  color: var(--warn);
+}
+.overview {
+  margin-top: 26px;
+}
+.records,
+.doc-list {
+  margin-top: 13px;
+}
+.records {
+  container-type: inline-size;
+}
+.overviewrow {
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr) 28px 16px;
+}
+.overviewrow > svg {
+  grid-column: 4;
+}
+.overviewrow .badge {
+  justify-self: end;
+}
+.row-title strong {
+  font-size: 14px;
+}
+.row-status {
+  flex: 1.1;
+  font-weight: 400;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  min-width: 20px;
+  border-radius: 6px;
+  vertical-align: middle;
+  padding-inline: 4px;
+}
+.clear,
+.callout {
+  padding: 13px 16px;
+  border-radius: 11px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.clear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.callout {
+  background: var(--warm);
+  color: var(--warn);
+}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { type BuildOptions, build, context, type Plugin } from 'esbuild'
 import metadata from '../package.json' with { type: 'json' }
 
@@ -89,6 +90,26 @@ ${notices}
   logLevel: 'info',
 }
 
+function verifySourceLineLimits() {
+  const maxLines = 400
+  const exempt = new Set(['src/domain/niem.ts'])
+  function walk(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name).replaceAll('\\', '/')
+      if (entry.isDirectory()) walk(path)
+      else if (/\.(?:ts|tsx|css)$/.test(entry.name) && !exempt.has(path)) {
+        const lines = readFileSync(path, 'utf8').trimEnd().split('\n').length
+        assert.ok(
+          lines <= maxLines,
+          `${path} has ${lines} lines (limit: ${maxLines}); split into smaller modules`,
+        )
+      }
+    }
+  }
+  walk('src')
+  walk('scripts')
+}
+
 function verifyGreasyForkListing() {
   const listing = readFileSync('docs/GREASYFORK.md', 'utf8')
   const rawPrefix = `${homepage.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/`
@@ -172,6 +193,7 @@ else if (process.argv.includes('--check')) {
     )
   for (const [name, ver] of Object.entries(metadata.dependencies))
     assert.ok(file.includes(`${name} ${ver}`), `Missing provenance entry for ${name} ${ver}`)
+  verifySourceLineLimits()
   verifyGreasyForkListing()
   console.log('Reproducible userscript, metadata, and Greasy Fork compliance verified')
 } else await build(options)

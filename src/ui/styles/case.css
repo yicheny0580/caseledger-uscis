@@ -1,0 +1,340 @@
+.failure {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+.failure > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.failure .glyph {
+  background: var(--warm);
+  color: var(--warn);
+}
+.failure p {
+  max-width: 56ch;
+  font-size: 13px;
+}
+.failure details {
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.failure .sources > div {
+  flex-direction: column;
+  gap: 3px;
+}
+.empty {
+  margin: 8% auto;
+  text-align: center;
+  max-width: 390px;
+  padding: 25px 12px;
+}
+.empty-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: var(--soft);
+  color: var(--ink);
+  margin: 0 0 19px;
+}
+.empty-icon svg {
+  width: 32px;
+  height: 32px;
+}
+.empty p {
+  margin: 11px auto 22px;
+}
+.empty button {
+  padding-inline: 22px;
+  min-height: 42px;
+}
+.case-heading {
+  flex: 1;
+  min-width: 160px;
+}
+.receipt-line {
+  color: var(--muted);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+  gap: 5px 7px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+.receipt-number {
+  flex: none;
+}
+.office-badge svg {
+  width: 13px;
+  height: 13px;
+}
+.office-name {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.receipt-line .receipt-number {
+  font:
+    12px / 1.6 ui-monospace,
+    Menlo,
+    monospace;
+}
+.receipt-line .office-name {
+  font-size: 13px;
+  color: var(--ink);
+}
+.receipt-line .office-badge {
+  font-size: 12px;
+  padding-inline: 8px;
+}
+.rail-name .office-badge,
+.alert-title .office-badge,
+.receipt:not(:has(.office-name)) .office-badge {
+  font-size: 10.5px;
+  padding: 2px 6px;
+}
+.rail-name .office-badge svg,
+.alert-title .office-badge svg,
+.receipt:not(:has(.office-name)) .office-badge svg {
+  display: none;
+}
+.rail-name .receipt {
+  gap: 4px 6px;
+}
+.receipt-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 6px;
+}
+.receipt-edit input:not([type="checkbox"]) {
+  flex: 1 1 164px;
+  margin: 0;
+}
+.overviewrow .row-title small {
+  margin-top: 5px;
+}
+@container (max-width: 620px) {
+  .overviewrow .row-title {
+    display: contents;
+  }
+  .overviewrow .row-title small {
+    grid-area: 2 / 1 / 3 / -1;
+    font-size: 11.5px;
+    margin: 0;
+  }
+  .overviewrow .row-title .office-name {
+    font-size: 11.5px;
+  }
+  .overviewrow .badge {
+    grid-area: 1 / 3;
+  }
+  .overviewrow > svg {
+    grid-row: 1;
+  }
+  .overviewrow .office-badge {
+    padding: 2px 6px;
+    font-size: 10.5px;
+  }
+}
+.form-code {
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 500;
+  border-radius: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.case-heading .muted {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.tools .danger {
+  margin-left: auto;
+}
+button.danger:enabled:hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 7%, var(--paper));
+  border-color: currentColor;
+}
+.fresh {
+  margin-top: 0;
+}
+.fresh summary {
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 12px;
+  list-style: none;
+}
+.fresh summary::-webkit-details-marker {
+  display: none;
+}
+.fresh svg {
+  color: var(--success);
+  stroke-width: 2.2;
+}
+.fresh summary::after {
+  content: "";
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+  width: 5px;
+  height: 5px;
+  margin: 0 2px 3px;
+}
+.fresh[open] summary::after {
+  transform: rotate(225deg);
+  margin: 3px 2px 0;
+}
+.sources {
+  border-radius: 10px;
+  background: var(--soft);
+  padding: 12px 14px;
+  margin-top: 7px;
+}
+.tabs .count {
+  min-width: 16px;
+  font-size: 10.5px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: inherit;
+}
+.status details {
+  font-size: 13px;
+}
+.notice-grid {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: repeat(auto-fit, minmax(min(252px, 100%), 1fr));
+  align-items: stretch;
+  margin-top: 13px;
+}
+.notice-grid .slab {
+  margin-top: 0;
+  font-size: 13px;
+  scroll-margin: 24px;
+}
+.notice-card:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.notice-grid .glyph {
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  margin-bottom: 10px;
+}
+.notice-grid .glyph svg {
+  width: 18px;
+  height: 18px;
+}
+.notice-grid h4 {
+  margin-bottom: 6px;
+}
+.notice-grid strong {
+  font-weight: 600;
+  display: block;
+  margin-top: 4px;
+}
+.request-card strong {
+  color: var(--warn);
+}
+.text-link,
+.text-link:hover:enabled {
+  background: none;
+  box-shadow: none;
+  border: none;
+  color: var(--ink);
+  padding: 2px 0;
+  min-height: 30px;
+}
+.text-link:hover:enabled {
+  text-decoration: underline;
+}
+.delivery {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.delivery a {
+  margin: 0;
+  font-size: 13px;
+}
+.delivery small {
+  margin-top: 5px;
+}
+.doc-row {
+  align-items: flex-start;
+}
+.doc-info {
+  flex: 1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.doc-info code {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.doc-info h4 {
+  font-size: 14px;
+}
+.doc-info details {
+  font-size: 12px;
+}
+.doc-row .doc-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+}
+.doc-row .doc-info > code,
+.doc-row .doc-info > p {
+  grid-column: 1;
+}
+.doc-row .doc-info details {
+  grid-area: 1 / 2 / 3 / 3;
+  margin: 0;
+}
+.doc-row .doc-info details[open] {
+  grid-area: auto;
+  grid-column: 1 / -1;
+  margin-top: 10px;
+}
+.documents .slab {
+  padding: 14px;
+}
+.documents .doc-row {
+  padding-block: 13px;
+}
+.documents section > p {
+  font-size: 13px;
+}
+.notice-grid + section {
+  margin-top: 22px;
+}
+.versions {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  margin-top: 13px;
+}
+.versions .doc-info {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 14px;
+}
+.versions h4 {
+  margin-top: 6px;
+}

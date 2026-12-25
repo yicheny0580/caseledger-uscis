@@ -21,7 +21,7 @@ npm run build
 | `src/services/uscis.ts` | Same-origin read-only requests and receipt discovery |
 | `src/services/storage.ts`, `refresh.ts` | Transactional IndexedDB persistence and cancellable check queue |
 | `src/domain/schema.ts` | Zod decoders for public and account API envelopes (see [API-SCHEMA.md](docs/API-SCHEMA.md)) |
-| `src/domain/` | Case model, date/timezone logic, reconciliation, timeline, NIEM dictionary, masked reports |
+| `src/domain/` | Case model, date/timezone logic, reconciliation, timeline, NIEM dictionary, timeline sharing |
 | `src/ui/` | Preact components, isolated CSS, and portal office badges (keep keyboard accessible + EN/ES copy) |
 | `scripts/build.ts` | Bundles unminified `dist/caseledger.user.js` and verifies reproducibility and Greasy Fork compliance |
 
@@ -35,9 +35,10 @@ npm run test:mutations
 ```
 
 - **Unit & property tests (`npm test`):** Vitest, `fast-check`, and `fake-indexeddb`. Add negative cases for new fields and date formats.
-- **Browser tests (`npm run test:browser`):** Runs Playwright across Chromium, WebKit, and Firefox against intercepted synthetic pages (unexpected network requests fail the test; PDF export checks run in Chromium). On macOS, `MOZ_APP_DATA` points to `test-results/firefox-data` to [isolate Firefox test profiles](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536).
-- **Bundle verification & screenshots:** `npm run verify` confirms byte-for-byte reproducibility, unminified output, Greasy Fork size/listing compliance, license notices, and `@grant none`. `npm run screenshots` refreshes the synthetic images in `docs/screenshots/`.
-- **Mutation tests (`npm run test:mutations`):** Runs Stryker on change detection, observations, document matching, delivery links, and report projection (`reports/mutation/mutation.html`). `package.json` pins a patched `minimatch` override for Stryker—revisit when upgrading Stryker.
+- **Browser tests (`npm run test:browser`):** Runs Playwright across Chromium, WebKit, and Firefox against intercepted synthetic pages (unexpected network requests fail the test). On macOS, `MOZ_APP_DATA` points to `test-results/firefox-data` to [isolate Firefox test profiles](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536).
+- **Source file length:** Source files under `src/` and `scripts/` are capped at **400 lines** (enforced by `npm run lint` for TS/TSX and `npm run verify` for TS/TSX/CSS; only the static NIEM lookup dictionary `src/domain/niem.ts` is exempt).
+- **Bundle verification & screenshots:** `npm run verify` confirms byte-for-byte reproducibility, unminified output, source line limits, Greasy Fork size/listing compliance, license notices, and `@grant none`. `npm run screenshots` refreshes the synthetic images in `docs/screenshots/`.
+- **Mutation tests (`npm run test:mutations`):** Runs Stryker on change detection, observations, document matching, delivery links, and timeline sharing (`reports/mutation/mutation.html`). `package.json` pins a patched `minimatch` override for Stryker—revisit when upgrading Stryker.
 
 ## Commits and releases
 

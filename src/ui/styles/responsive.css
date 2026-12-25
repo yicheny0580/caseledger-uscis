@@ -1,0 +1,311 @@
+@media (max-width: 900px) {
+  .canvas {
+    grid-template-columns: 218px minmax(0, 1fr);
+  }
+  main {
+    padding: 20px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools button {
+    padding-inline: 9px;
+  }
+  .tools button:not(.primary) svg {
+    display: none;
+  }
+  .tabs button {
+    padding-inline: 9px;
+  }
+  .case-heading .muted {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  dialog {
+    width: 100vw;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+  header {
+    padding: 10px 12px;
+  }
+  header .subtle span,
+  .case-list {
+    display: none;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .brandmark {
+    width: 30px;
+    height: 30px;
+  }
+  .brand svg {
+    width: 21px;
+    height: 21px;
+  }
+  header .line {
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  header .subtle:last-child {
+    margin-left: 1px;
+  }
+  .canvas {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border: none;
+    padding: 10px 14px;
+    flex: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .rail-nav {
+    flex-direction: row;
+    margin: 0;
+    gap: 0;
+    flex: 1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .rail-nav button {
+    width: auto;
+    padding: 7px 11px;
+  }
+  .rail-nav svg {
+    display: none;
+  }
+  aside > .primary {
+    width: auto;
+    padding-inline: 12px;
+  }
+  aside select {
+    margin: 0;
+    min-height: 38px;
+    padding-block: 6px;
+  }
+  main {
+    padding: 19px 16px 32px;
+    flex: 1;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+  .status {
+    padding: 16px;
+  }
+  .status h3 {
+    font-size: 18px;
+  }
+  .today {
+    font-size: 11px;
+  }
+  .today svg {
+    display: none;
+  }
+  .case-heading {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 9px;
+  }
+  .receipt-line {
+    display: contents;
+  }
+  .receipt-line .receipt {
+    order: -1;
+    flex-basis: 100%;
+    margin-bottom: 4px;
+  }
+  .case-heading .form-code {
+    order: 1;
+  }
+  .case-heading .muted {
+    order: 2;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .settings-group,
+  .settings-data {
+    padding-inline: 14px;
+  }
+  .settings-group label:has(select) {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .settings-group select {
+    width: 100%;
+  }
+  .settings-group small {
+    padding-right: 0;
+  }
+  .alertrow,
+  .overviewrow {
+    gap: 10px;
+    padding: 14px 11px;
+    font-size: 13px;
+  }
+  .alertrow .glyph {
+    width: 33px;
+    height: 33px;
+    border-radius: 10px;
+  }
+  .alertrow {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .alert-title .office-badge {
+    padding-inline: 4px;
+  }
+  .alertrow .glyph svg {
+    width: 18px;
+    height: 18px;
+  }
+  .alertrow small,
+  .overviewrow small {
+    font-size: 11px;
+  }
+  .alert-date strong {
+    font-size: 12px;
+  }
+  .alertrow > svg {
+    display: none;
+  }
+  .overviewrow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 23px 16px;
+  }
+  .row-title strong {
+    font-size: 13px;
+  }
+  .row-status {
+    font-size: 12px;
+  }
+  .row-title small {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  .sources,
+  .facts {
+    gap: 8px;
+  }
+  .sources {
+    grid-template-columns: 1fr;
+  }
+  .sources > div {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sources strong {
+    min-width: 75px;
+  }
+  .doc-row .doc-info {
+    display: block;
+  }
+  .doc-row .doc-info details {
+    margin-top: 7px;
+  }
+  .tools button {
+    padding: 8px 10px;
+  }
+  footer {
+    padding: 9px 13px;
+    font-size: 10px;
+  }
+  .footer-status svg {
+    display: none;
+  }
+  .footer-meta {
+    gap: 6px;
+  }
+  .footer-link {
+    padding: 2px 3px;
+  }
+  footer .footer-link span {
+    display: none;
+  }
+  header .subtle {
+    padding: 7px;
+  }
+  .tabs {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .tabs button {
+    flex: 1 0 auto;
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  input:not([type="checkbox"]),
+  select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 385px) {
+  header {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .brandmark {
+    width: 28px;
+    height: 28px;
+  }
+  header .subtle {
+    padding: 6px;
+  }
+  .tabs button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+  .tools button {
+    padding-inline: 7px;
+  }
+  .tools button svg {
+    display: none;
+  }
+  .rail-nav button {
+    padding-inline: 7px;
+  }
+  aside {
+    padding-inline: 10px;
+  }
+  .overviewrow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 22px;
+    gap: 7px;
+  }
+  .overviewrow > svg {
+    display: none;
+  }
+  .alertrow .glyph {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .alertrow > svg,
+  .overviewrow > svg {
+    transition: none;
+  }
+}
+@media print {
+  .ledger {
+    display: none;
+  }
+}

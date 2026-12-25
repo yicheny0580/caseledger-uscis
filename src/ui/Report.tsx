@@ -7,7 +7,7 @@ import { report } from '../domain/report'
 import { language } from '../domain/summary'
 import { download } from '../services/files'
 import { usePrefs } from './common'
-import { Receipt, ReceiptProvider, ReceiptText } from './Receipt'
+import { Receipt, ReceiptProvider } from './Receipt'
 
 function Preview({
   data,
@@ -65,19 +65,10 @@ function Preview({
               {row.record.status && (
                 <>
                   <strong>
-                    <ReceiptText
-                      text={
-                        (es && row.record.status.statusTitleSpanish) ||
-                        row.record.status.statusTitle
-                      }
-                    />
+                    {(es && row.record.status.statusTitleSpanish) || row.record.status.statusTitle}
                   </strong>
                   <p>
-                    <ReceiptText
-                      text={
-                        (es && row.record.status.statusTextSpanish) || row.record.status.statusText
-                      }
-                    />
+                    {(es && row.record.status.statusTextSpanish) || row.record.status.statusText}
                   </p>
                 </>
               )}
@@ -89,8 +80,7 @@ function Preview({
               )}
               {(row.record.details?.notices ?? row.record.savedNotices?.value)?.map((n) => (
                 <p>
-                  <ReceiptText text={n.actionType || t('Notice', 'Aviso')} /> ·{' '}
-                  {when(n.generationDate, lang)}
+                  {n.actionType || t('Notice', 'Aviso')} · {when(n.generationDate, lang)}
                   {n.appointmentDateTime && (
                     <>
                       {' '}
@@ -101,7 +91,7 @@ function Preview({
               ))}
               {row.record.details?.evidenceRequests?.map((r) => (
                 <p>
-                  <ReceiptText text={r.actionType || t('Evidence', 'Evidencia')} /> ·{' '}
+                  {r.actionType || t('Evidence', 'Evidencia')} ·{' '}
                   {t('Reported deadline', 'Fecha límite indicada')} {when(r.expirationDate, lang)}
                   {r.latestResponseDate && (
                     <>
@@ -114,8 +104,7 @@ function Preview({
               ))}
               {row.record.documents?.map((d) => (
                 <p>
-                  {when(d.createDate, lang)} · <ReceiptText text={d.type} /> ·{' '}
-                  <ReceiptText text={d.fileName} literal />
+                  {when(d.createDate, lang)} · {d.type} · {d.fileName}
                 </p>
               ))}
               {row.record.events.map(({ event, firstSeenAt }) => (
@@ -137,8 +126,7 @@ function Preview({
                   <h4>{stamp(b.at, lang)}</h4>
                   {b.changes.map((change) => (
                     <p>
-                      {t(...changeLabels[change.kind])} ·{' '}
-                      <ReceiptText text={describeChange(change, lang)} />
+                      {t(...changeLabels[change.kind])} · {describeChange(change, lang)}
                     </p>
                   ))}
                 </div>

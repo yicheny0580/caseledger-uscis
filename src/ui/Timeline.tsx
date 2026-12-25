@@ -5,7 +5,6 @@ import { fieldText } from '../domain/labels'
 import type { Entry } from '../domain/model'
 import { type EventTime, type TimelineRow, timeline } from '../domain/timeline'
 import { Icon, usePrefs } from './common'
-import { ReceiptText } from './Receipt'
 
 function precise(value: DateValue, lang: Locale) {
   const parsed = parseDate(value)
@@ -96,7 +95,7 @@ function Item({ item }: { item: TimelineRow }) {
         {item.unread && <span class="badge">{t('New', 'Nuevo')}</span>}
       </div>
       <h4>
-        {hide ? item.title : <ReceiptText text={item.title} literal={item.kind === 'document'} />}
+        {item.title}
         {!hide && item.code && (
           <>
             {' '}
@@ -104,11 +103,7 @@ function Item({ item }: { item: TimelineRow }) {
           </>
         )}
       </h4>
-      {!hide && item.description && (
-        <p class="timeline-value">
-          <ReceiptText text={item.description} literal={!!item.change?.document} />
-        </p>
-      )}
+      {!hide && item.description && <p class="timeline-value">{item.description}</p>}
       {!hide && item.office && (
         <p>
           {t('Reported office', 'Oficina indicada')} · {item.office}
@@ -155,7 +150,7 @@ function Item({ item }: { item: TimelineRow }) {
               <div key={f.key}>
                 <dt>{label(f.key, lang)}</dt>
                 <dd>
-                  <ReceiptText text={fieldText(f, lang)} literal={f.key === 'fileName'} />
+                  {fieldText(f, lang)}
                   {observed && f.before != null && f.after == null && (
                     <span class="muted"> · {t('No longer listed', 'Ya no figura')}</span>
                   )}

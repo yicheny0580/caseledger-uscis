@@ -1,7 +1,7 @@
 import { receipt, sample, second } from '../data.ts'
 import { expect, test } from './page.ts'
 
-test('each receipt has its own office across the panel, including embedded status and document text', async ({
+test('each receipt shows its office only in dedicated receipt slots, never inside status prose or document filenames', async ({
   site,
 }) => {
   const work = sample(second)
@@ -32,16 +32,18 @@ test('each receipt has its own office across the panel, including embedded statu
   await site.ui.locator('.overviewrow').filter({ hasText: receipt }).click()
   const header = site.ui.locator('.case-heading .office-badge')
   await expect(header).toHaveAccessibleName('Reported office · National Benefits Center (NBC)')
-  await expect(site.ui.locator('.status > p .office-badge')).toHaveText(['NBC', 'NSC'])
+  await expect(site.ui.locator('.status > p .office-badge')).toHaveCount(0)
+  await expect(site.ui.locator('.status > p')).toContainText(receipt)
   await site.button('Timeline').click()
   await expect(header).toHaveText('NBC')
   const documentEntry = site.ui.locator('li[data-kind=document]')
   await documentEntry.locator('summary').click()
-  await expect(documentEntry.locator('dd .office-badge')).toHaveText('NBC')
+  await expect(documentEntry.locator('dd .office-badge')).toHaveCount(0)
+  await expect(documentEntry.locator('dl')).toContainText(filename)
   await site.button('Documents').click()
   await expect(header).toHaveText('NBC')
-  await expect(site.ui.locator('.doc-info code .office-badge')).toHaveText('NBC')
-  await expect(site.ui.locator('.doc-info code').first()).toContainText(filename)
+  await expect(site.ui.locator('.doc-info .office-badge')).toHaveCount(0)
+  await expect(site.ui.locator('.doc-info code').first()).toHaveText(filename)
   await site.button('Source data').click()
   await expect(header).toHaveText('NBC')
   await expect(site.ui.locator('pre .office-badge')).toHaveCount(0)

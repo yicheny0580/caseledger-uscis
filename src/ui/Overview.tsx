@@ -4,7 +4,7 @@ import { type Entry, form, unread } from '../domain/model'
 import { sources } from '../domain/schema'
 import { actions } from '../domain/summary'
 import { Icon, Label, usePrefs } from './common'
-import { OfficeBadge, Receipt, ReceiptText } from './Receipt'
+import { OfficeBadge, Receipt } from './Receipt'
 
 export function Overview({
   rows,
@@ -252,7 +252,7 @@ export function Overview({
                     {(!row.status.attemptedAt &&
                       pending(row.id) &&
                       t('Checking…', 'Consultando…')) ||
-                      (!hide && title && <ReceiptText text={title} />) ||
+                      (!hide && title) ||
                       (row.detail.last?.value.closed === true
                         ? t('Closed', 'Cerrado')
                         : t('View case', 'Ver caso'))}

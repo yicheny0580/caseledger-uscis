@@ -2,29 +2,22 @@ import { stamp, when } from '../domain/dates'
 import type { Entry } from '../domain/model'
 import type { CaseDocument } from '../domain/schema'
 import { Icon, usePrefs } from './common'
-import { ReceiptText } from './Receipt'
 
 function DocumentInfo({ doc, version }: { doc: CaseDocument; version?: string }) {
   const { lang, t, hide } = usePrefs()
   return (
     <div class="doc-info">
       {version && <span class="kicker">{version}</span>}
-      <h4>{!hide && doc.type ? <ReceiptText text={doc.type} /> : t('Document', 'Documento')}</h4>
+      <h4>{!hide && doc.type ? doc.type : t('Document', 'Documento')}</h4>
       <p>
         {!hide && doc.sourceType && <>{doc.sourceType} · </>}
         {when(doc.createDate, lang, true)}
       </p>
-      {!hide && doc.fileName && (
-        <code>
-          <ReceiptText text={doc.fileName} literal />
-        </code>
-      )}
+      {!hide && doc.fileName && <code>{doc.fileName}</code>}
       {!hide && doc.contentId && (
         <details>
           <summary>{t('Content ID', 'ID de contenido')}</summary>
-          <code>
-            <ReceiptText text={doc.contentId} literal />
-          </code>
+          <code>{doc.contentId}</code>
         </details>
       )}
     </div>

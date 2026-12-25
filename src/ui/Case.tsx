@@ -9,7 +9,7 @@ import { download } from '../services/files'
 import type { Raw } from '../services/uscis'
 import { CopyButton, Icon, Label, usePrefs } from './common'
 import { Documents } from './Documents'
-import { Receipt, ReceiptText } from './Receipt'
+import { Receipt } from './Receipt'
 import { Timeline } from './Timeline'
 
 const reasons: Record<Failure, [string, string]> = {
@@ -109,11 +109,7 @@ function Request({ r, viewNotice }: { r: Evidence; viewNotice?: () => void }) {
         <Icon name="report" />
       </span>
       <h4>
-        {!hide && r.actionType ? (
-          <ReceiptText text={r.actionType} />
-        ) : (
-          t('Request for evidence', 'Solicitud de evidencia')
-        )}
+        {!hide && r.actionType ? r.actionType : t('Request for evidence', 'Solicitud de evidencia')}
       </h4>
       <strong>{states[evidenceState(r)]}</strong>
       <p>
@@ -159,16 +155,12 @@ function NoticeCard({
       <span class="glyph">
         <Icon name={date ? 'calendar' : 'report'} />
       </span>
-      <h4>{!hide && n.actionType ? <ReceiptText text={n.actionType} /> : t('Notice', 'Aviso')}</h4>
+      <h4>{!hide && n.actionType ? n.actionType : t('Notice', 'Aviso')}</h4>
       <p>
         {t('Issued', 'Emitido')} {when(n.generationDate, lang)}
       </p>
       {!hide && (n.noticeText || n.noticeTextSpanish) && (
-        <p>
-          <ReceiptText
-            text={(lang === 'es' && n.noticeTextSpanish) || n.noticeText || n.noticeTextSpanish}
-          />
-        </p>
+        <p>{(lang === 'es' && n.noticeTextSpanish) || n.noticeText || n.noticeTextSpanish}</p>
       )}
       <Delivery texts={[n.noticeText, n.noticeTextSpanish, n.actionType]} notice={n} />
       {date && (
@@ -245,20 +237,13 @@ function Details({ row, now }: { row: Entry; now: Date }) {
             {t('USCIS status', 'Estado de USCIS')}{' '}
             {s.currentActionCodeDate && ` · ${when(s.currentActionCodeDate, lang)}`}
           </span>
-          <h3>
-            <ReceiptText text={status} />
-          </h3>
-          {body && (
-            <p>
-              <ReceiptText text={body} />
-            </p>
-          )}
+          <h3>{status}</h3>
+          {body && <p>{body}</p>}
           {lang === 'en' && s.statusTextSpanish && (
             <details>
               <summary>Español</summary>
               <p lang="es">
-                <ReceiptText text={s.statusTitleSpanish} /> ·{' '}
-                <ReceiptText text={s.statusTextSpanish} />
+                {s.statusTitleSpanish} · {s.statusTextSpanish}
               </p>
             </details>
           )}
@@ -266,7 +251,7 @@ function Details({ row, now }: { row: Entry; now: Date }) {
             <details>
               <summary>English</summary>
               <p lang="en">
-                <ReceiptText text={s.statusTitle} /> · <ReceiptText text={s.statusText} />
+                {s.statusTitle} · {s.statusText}
               </p>
             </details>
           )}

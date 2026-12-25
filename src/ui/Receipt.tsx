@@ -85,27 +85,3 @@ export function Receipt({
     </span>
   )
 }
-
-// Keep the original wording and case of embedded numbers. A match in free
-// text never causes a request or assigns another case's office to a receipt.
-export function ReceiptText({ text, literal }: { text?: string | null; literal?: boolean }) {
-  const { rows, hide } = useContext(OfficeContext)
-  if (!text || hide) return null
-  // Underscores often delimit receipts in filenames. Don't match inside a longer ID.
-  const parts = text.split(/(?<![a-z0-9])([a-z]{3}[-\s]?[\d*](?:-?\d){9})(?![a-z0-9])/gi)
-  if (parts.length === 1) return text
-  const tracked = (part: string, i: number) => i % 2 === 1 && rows.has(receiptNumber(part) ?? '')
-  if (literal)
-    return (
-      <>
-        {text}
-        {[...new Set(parts.filter(tracked))].map((n) => (
-          <>
-            {' '}
-            <OfficeBadge number={n} />
-          </>
-        ))}
-      </>
-    )
-  return <>{parts.map((part, i) => (tracked(part, i) ? <Receipt number={part} /> : part))}</>
-}

@@ -139,16 +139,16 @@ it('produces a neutral chronological timeline with API events, silent updates, o
       'Timeline',
       '- 2026-05-04 (Day 0) — Case filed (Lockbox)',
       '- 2026-05-04 (Day 0) — Status: Case Was Received [IAF]',
-      '- 2026-05-04 14:22 UTC (Day 0) — API event [IAF]: Case Was Received',
+      '- 2026-05-04 14:22 UTC (Day 0) — API event [IAF]: Receipt letter emailed',
       '- 2026-06-19 (+46d) — Notice: Appointment Scheduled (Appointment date: 2026-08-20)',
       '- 2026-07-09 21:58 UTC (+66d) — Status: Case Is Being Actively Reviewed [FTA0]',
-      '- 2026-07-09 21:58 UTC (+66d) — API event [FTA0]: Case Is Being Actively Reviewed · NBC',
+      '- 2026-07-09 21:58 UTC (+66d) — API event [FTA0]: Database checks received · NBC',
       '- 2026-08-02 (+90d) — Request for evidence (Deadline: 2026-09-09)',
       '- 2026-08-04 09:00 UTC (+92d) — API record updated (no status change)',
-      '- 2026-08-06 00:15 UTC (+94d) — API event [SA] (updated 2026-08-09 18:12 UTC)',
       '- 2026-08-07 (+95d) — Reported office changed: National Benefits Center (NBC) → Nebraska Service Center (NSC)',
       '- 2026-08-07 (+95d) — API flag: Adjudicator & CMS acknowledged',
       '- 2026-08-08 16:30 UTC (+96d) — Evidence response recorded',
+      '- 2026-08-09 18:12 UTC (+97d) — API event [SA] (event: 2026-08-06 00:15 UTC)',
       '- 2026-08-09 20:45 UTC (+97d) — API record updated (no status change)',
     ].join('\n'),
   )
@@ -157,7 +157,7 @@ it('produces a neutral chronological timeline with API events, silent updates, o
   expect(eastern).toContain('Last API update: 2026-08-09 16:45 EDT')
   expect(eastern).toContain('- 2026-05-04 (Day 0) — Case filed (Lockbox)')
   expect(eastern).toContain(
-    '- 2026-08-05 20:15 EDT (+93d) — API event [SA] (updated 2026-08-09 14:12 EDT)',
+    '- 2026-08-09 14:12 EDT (+97d) — API event [SA] (event: 2026-08-05 20:15 EDT)',
   )
   expect(pacific).toContain('Last API update: 2026-08-09 13:45 PDT')
   expect(pacific).toContain('- 2026-08-04 02:00 PDT (+92d) — API record updated (no status change)')
@@ -247,6 +247,84 @@ it('handles Spanish locale, fallbacks, undated records, winter standard time, an
     'America/Denver',
     'America/Los_Angeles',
   ])
+})
+
+it('leads backdated API events by their updated timestamp and preserves same-day office transition order', () => {
+  const first = start(
+    read(
+      {
+        submissionDate: '2026-11-18',
+        updatedAtTimestamp: '2026-12-25T02:29:00Z',
+        notices: [],
+        evidenceRequests: [],
+        events: [
+          {
+            eventId: 'e1',
+            eventCode: 'FTA0',
+            eventTimestamp: '2026-12-07T21:07:00Z',
+            updatedAtTimestamp: '2026-12-24T00:40:00Z',
+          },
+          {
+            eventId: 'e2',
+            eventCode: 'FTA0',
+            eventTimestamp: '2026-12-07T21:07:00Z',
+          },
+        ],
+      },
+      {
+        jurisdiction: 'NBC',
+        jurisdictionDescription: 'National Benefits Center',
+        historicalCaseStatuses: [],
+      },
+    ),
+    Date.parse('2026-12-01T10:00:00Z'),
+  )
+  const secondMove = reconcile(
+    first,
+    read(first.detail.last!.value, {
+      ...first.status.last!.value,
+      jurisdiction: 'NSC',
+      jurisdictionDescription: 'Nebraska Service Center',
+    }),
+    Date.parse('2026-12-10T10:00:00Z'),
+  )
+  const thirdMove = reconcile(
+    secondMove,
+    read(first.detail.last!.value, {
+      ...first.status.last!.value,
+      jurisdiction: 'TSC',
+      jurisdictionDescription: 'Texas Service Center',
+    }),
+    Date.parse('2026-12-10T16:00:00Z'),
+  )
+
+  const text = shareTimeline(thirdMove, {
+    lang: 'en',
+    zone: 'UTC',
+    now: new Date('2026-12-25T12:00:00Z'),
+  })
+  const lines = text.split('\n')
+  const firstOfficeIdx = lines.findIndex((l) =>
+    l.includes('National Benefits Center (NBC) → Nebraska Service Center (NSC)'),
+  )
+  const secondOfficeIdx = lines.findIndex((l) =>
+    l.includes('Nebraska Service Center (NSC) → Texas Service Center (TSC)'),
+  )
+  expect(firstOfficeIdx).toBeGreaterThan(-1)
+  expect(secondOfficeIdx).toBeGreaterThan(firstOfficeIdx)
+
+  const dec7Idx = lines.indexOf(
+    '- 2026-12-07 21:07 UTC (+19d) — API event [FTA0]: Database checks received',
+  )
+  const dec24Idx = lines.indexOf(
+    '- 2026-12-24 00:40 UTC (+36d) — API event [FTA0]: Database checks received (event: 2026-12-07 21:07 UTC)',
+  )
+  const dec25Idx = lines.indexOf(
+    '- 2026-12-25 02:29 UTC (+37d) — API record updated (no status change)',
+  )
+  expect(dec7Idx).toBeGreaterThan(-1)
+  expect(dec24Idx).toBeGreaterThan(secondOfficeIdx)
+  expect(dec25Idx).toBeGreaterThan(dec24Idx)
 })
 
 it('deduplicates API updates that coincide with an API event timestamp', () => {

@@ -265,7 +265,7 @@ export function shareTimeline(entry: Entry, { lang, zone, now = new Date() }: Sh
     const titles = code ? statusTitlesByCode.get(code) : undefined
     const matchedStatus = titles?.size === 1 ? titles.values().next().value : undefined
     const dict = code && Object.hasOwn(meanings, code) ? meanings[code] : undefined
-    const desc = supplied ?? matchedStatus ?? dict
+    const desc = supplied ?? dict ?? matchedStatus
     if (!code && !desc) continue
 
     const occurred = formatValue(bestDate(e.eventTimestamp, e.eventDateTime), zone)
@@ -273,10 +273,15 @@ export function shareTimeline(entry: Entry, { lang, zone, now = new Date() }: Sh
       bestDate(e.updatedAtTimestamp, e.updatedAt, e.createdAtTimestamp, e.createdAt),
       zone,
     )
-    const primary = occurred ?? latest
-    if (primary) {
-      coveredStamps.add(primary.stamp)
-      coveredDays.add(primary.day)
+    const primary =
+      occurred && latest
+        ? latest.sortAt > occurred.sortAt
+          ? latest
+          : occurred
+        : (occurred ?? latest)
+    if (occurred) {
+      coveredStamps.add(occurred.stamp)
+      coveredDays.add(occurred.day)
     }
     if (latest) {
       coveredStamps.add(latest.stamp)
@@ -289,8 +294,8 @@ export function shareTimeline(entry: Entry, { lang, zone, now = new Date() }: Sh
         : `${t('API event', 'Evento API')} [${code}]`
       : `${t('API event', 'Evento API')}: ${desc}`
     if (evOffice) text += ` · ${evOffice}`
-    if (occurred && latest && latest.stamp !== occurred.stamp && latest.sortAt > occurred.sortAt) {
-      text += ` (${t('updated', 'actualizado')} ${latest.stamp})`
+    if (occurred && latest && primary === latest && latest.stamp !== occurred.stamp) {
+      text += ` (${t('event', 'evento')}: ${occurred.stamp})`
     }
     items.push({
       sortAt: primary?.sortAt ?? Number.POSITIVE_INFINITY,
@@ -304,7 +309,6 @@ export function shareTimeline(entry: Entry, { lang, zone, now = new Date() }: Sh
   const updateCandidates: DateValue[] = []
   for (const batch of entry.journal) {
     const { day } = zonedParts(new Date(batch.at), zone)
-    const daySort = Date.parse(`${day}T00:00:00Z`)
     for (const change of batch.changes) {
       if (change.kind === 'office') {
         const before = scrub(change.before)
@@ -312,7 +316,7 @@ export function shareTimeline(entry: Entry, { lang, zone, now = new Date() }: Sh
         const move = [before, after].filter(Boolean).join(' → ')
         if (move) {
           items.push({
-            sortAt: daySort,
+            sortAt: batch.at,
             order: 5,
             day,
             stamp: day,
@@ -328,7 +332,7 @@ export function shareTimeline(entry: Entry, { lang, zone, now = new Date() }: Sh
         )
         if (acked) {
           items.push({
-            sortAt: daySort,
+            sortAt: batch.at,
             order: 5,
             day,
             stamp: day,

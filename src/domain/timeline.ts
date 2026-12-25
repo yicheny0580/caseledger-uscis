@@ -132,15 +132,15 @@ export function timeline(entry: Entry, lang: Locale): TimelineRow[] {
       type: t('Event', 'Evento'),
       titleSource: e.eventDescription
         ? undefined
-        : known
-          ? 'status'
-          : definition
-            ? 'dictionary'
+        : definition
+          ? 'dictionary'
+          : known
+            ? 'status'
             : undefined,
       title:
         e.eventDescription ||
-        known ||
         definition ||
+        known ||
         t('Untranslated event', 'Evento sin traducción'),
       ...dates,
       eventTimes: eventTimes(dates),

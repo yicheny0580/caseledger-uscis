@@ -30,8 +30,8 @@ By default, CaseLedger automatically saves receipts listed on your account page 
 - **Overview** shows USCIS status wording (in English or Spanish when supplied), filing details, jurisdiction, a quick copy button beside the receipt number, and when each data source last succeeded. Failed sources keep their last saved data with a warning.
 - **Record updated** shows the case-level update time (`updatedAtTimestamp`, falling back to `updatedAt`) along with its relative age, which can change even when the visible status wording does not.
 - **Timeline** merges USCIS records and locally observed changes chronologically:
-  - **Share timeline** opens a clean, neutral plain-text preview (with UTC and US time zone options) ready to copy and share—including milestones, API events, silent record updates, and reported office changes while omitting receipt numbers, names, filenames, free text, and internal IDs.
-  - **Events** sort by the latest USCIS activity. Expand **Record details** to see the title source (matching case status or NIEM fallback), when CaseLedger first saw the event, and the raw USCIS timestamps and IDs.
+  - **Share timeline** opens a clean, neutral plain-text popover (with UTC and US time zone options) ready to copy and share—including milestones, API events, silent record updates, and reported office changes while omitting receipt numbers, names, filenames, free text, and internal IDs.
+  - **Events** sort by the latest USCIS activity. Expand **Record details** to see the title source (NIEM event code dictionary or matching case status), when CaseLedger first saw the event, and the raw USCIS timestamps and IDs.
   - **Changes** lists additions, revisions, and disappearances between successful checks with field-by-field diffs. **Mark seen** clears unread badges without deleting history.
 
 ### Documents and USPS tracking

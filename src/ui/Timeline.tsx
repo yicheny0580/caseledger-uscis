@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { type DateValue, type Locale, parseDate, stamp, when } from '../domain/dates'
 import { label } from '../domain/fields'
 import { fieldText } from '../domain/labels'
@@ -176,6 +176,18 @@ export function Timeline({ row, now }: { row: Entry; now: Date }) {
     () => (sharing && !hide ? shareTimeline(row, { lang, zone, now }) : ''),
     [sharing, hide, row, lang, zone, now],
   )
+  useEffect(() => {
+    if (!sharing || hide) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      document.removeEventListener('keydown', onKey, true)
+      setSharing(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [sharing, hide])
   // Keep the existing privacy boundary. Only change labels and local check
   // times are safe to display when the account records are concealed.
   const changes = items.filter((item) => item.change)
@@ -227,33 +239,58 @@ export function Timeline({ row, now }: { row: Entry; now: Date }) {
         )}
       </div>
       {sharing && !hide && (
-        <div class="slab share-box">
-          <div class="line spread share-bar">
-            <label class="share-zone">
-              <span>{t('Time zone', 'Zona horaria')}</span>
-              <select value={zone} onChange={(e) => setZone(e.currentTarget.value as ShareZone)}>
-                {shareZones.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {t(z.label[0], z.label[1])}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <CopyButton
-              value={shared}
-              label={t('Copy timeline', 'Copiar cronología')}
-              copiedLabel={t('Copied', 'Copiado')}
-              text={t('Copy', 'Copiar')}
-              class="primary share-copy"
-            />
-          </div>
-          <pre class="share-preview">{shared}</pre>
-          <small>
-            {t(
-              'Receipt numbers, names, filenames, free text, and internal IDs are omitted.',
-              'Se omiten números de recibo, nombres, archivos, texto libre e identificadores internos.',
-            )}
-          </small>
+        <div class="share-backdrop">
+          <button
+            type="button"
+            class="share-dismiss"
+            tabIndex={-1}
+            aria-label={t('Dismiss share preview', 'Cerrar vista previa')}
+            onClick={() => setSharing(false)}
+          />
+          <section class="share-popover" aria-label={t('Share timeline', 'Compartir cronología')}>
+            <div class="line spread share-head">
+              <h4>{t('Share timeline', 'Compartir cronología')}</h4>
+              <div class="line share-controls">
+                <label class="share-zone">
+                  <span>{t('Time zone', 'Zona horaria')}</span>
+                  <select
+                    value={zone}
+                    onChange={(e) => setZone(e.currentTarget.value as ShareZone)}
+                  >
+                    {shareZones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {t(z.label[0], z.label[1])}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  class="subtle share-close"
+                  aria-label={t('Close share preview', 'Cerrar vista previa')}
+                  onClick={() => setSharing(false)}
+                >
+                  <Icon name="close" />
+                </button>
+              </div>
+            </div>
+            <pre class="share-preview">{shared}</pre>
+            <div class="line spread share-foot">
+              <small>
+                {t(
+                  'Receipt numbers, names, filenames, free text, and internal IDs are omitted.',
+                  'Se omiten números de recibo, nombres, archivos, texto libre e identificadores internos.',
+                )}
+              </small>
+              <CopyButton
+                value={shared}
+                label={t('Copy timeline', 'Copiar cronología')}
+                copiedLabel={t('Copied', 'Copiado')}
+                text={t('Copy', 'Copiar')}
+                class="primary share-copy"
+              />
+            </div>
+          </section>
         </div>
       )}
       <p class="timeline-help">

@@ -208,7 +208,7 @@ test('the latest record activity leads, identical times collapse and cross-day U
       .screenshot({ animations: 'disabled', path: 'docs/screenshots/events.png' })
   }
   await later.locator('summary').click()
-  await expect(later.locator('dl')).toContainText('same event code')
+  await expect(later.locator('dl')).toContainText('NIEM event code dictionary')
   await expect(later.locator('dl')).toContainText('synthetic-created')
   await expect(later.locator('dl')).toContainText(recorded)
   await expect(later.locator('details small')).toContainText('First seen by CaseLedger Dec 26')
@@ -245,9 +245,12 @@ test('share timeline previews neutral output, switches UTC and US time zones, co
 
   await site.button('Timeline').click()
   await site.button('Share timeline').click()
+  const popover = site.ui.locator('.share-popover')
   const preview = site.ui.locator('.share-preview')
+  await expect(popover).toBeVisible()
   await expect(preview).toContainText('Form I-485 · Lockbox')
   await expect(preview).toContainText('Last API update: 2026-08-09 20:45 UTC')
+  await expect(preview).toContainText('API event [FTA0]: Database checks received')
   await expect(preview).toContainText(
     'Reported office changed: National Benefits Center (NBC) → Nebraska Service Center (NSC)',
   )
@@ -271,8 +274,24 @@ test('share timeline previews neutral output, switches UTC and US time zones, co
 
   await page.setViewportSize({ width: 320, height: 740 })
   expect(await site.ui.locator('main').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+  expect(await popover.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+
+  // Escape closes only the share popover and keeps the main dialog open.
+  await page.keyboard.press('Escape')
+  await expect(popover).toHaveCount(0)
+  await expect(site.ui.getByRole('dialog')).toBeVisible()
+
+  // Clicking the backdrop closes the popover, and privacy mode hides sharing.
+  await site.button('Share timeline').click()
+  await expect(popover).toBeVisible()
+  await site.ui.locator('.share-backdrop').click({ position: { x: 4, y: 4 } })
+  await expect(popover).toHaveCount(0)
+
+  await site.button('Share timeline').click()
+  await expect(popover).toBeVisible()
+  await site.button('Close share preview').click()
+  await expect(popover).toHaveCount(0)
 
   await site.button('Hide private details').click()
-  await expect(preview).toHaveCount(0)
   await expect(site.button('Share timeline')).toHaveCount(0)
 })

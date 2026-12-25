@@ -569,15 +569,19 @@ it('orders each event by its latest valid USCIS activity and preserves its actua
   })
 })
 
-it('distinguishes the event description from a status title matched by code', () => {
+it('prefers supplied event descriptions, then the NIEM dictionary, then an unambiguous status title', () => {
   const rows = timeline(
     start(
-      read({
-        events: [
-          { eventCode: 'FTA0', eventDescription: 'A description supplied with this event' },
-          { eventCode: 'FTA0' },
-        ],
-      }),
+      read(
+        {
+          events: [
+            { eventCode: 'FTA0', eventDescription: 'A description supplied with this event' },
+            { eventCode: 'FTA0' },
+            { eventCode: 'SA' },
+          ],
+        },
+        { currentActionCode: 'SA', statusTitle: 'Case Was Approved' },
+      ),
     ),
     'en',
   ).filter((r) => r.kind === 'event')
@@ -585,7 +589,12 @@ it('distinguishes the event description from a status title matched by code', ()
   expect(rows[0]?.titleSource).toBeUndefined()
   expect(rows[1]).toMatchObject({
     type: 'Event',
+    titleSource: 'dictionary',
+    title: 'Database checks received',
+  })
+  expect(rows[2]).toMatchObject({
+    type: 'Event',
     titleSource: 'status',
-    title: sample().status.statusTitle,
+    title: 'Case Was Approved',
   })
 })

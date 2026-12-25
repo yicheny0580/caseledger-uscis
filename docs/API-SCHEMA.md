@@ -134,7 +134,7 @@ Prior captures observed `null` from the location endpoint, `204` from processing
 
 ### Provisional fields, links, and dates
 - **Evidence requests:** Optional fields in [`src/domain/schema.ts`](../src/domain/schema.ts) are provisional (informed by [community examples](https://www.reddit.com/r/USCIS/comments/1ie79d5/)). Missing flags remain unknown, and conflicting flags prompt manual verification.
-- **Appointments & events:** Generic appointments never guess interview vs. biometrics. Bare dates and UTC midnight remain calendar dates; `.ics` exports omit personal identifiers. Event titles prefer supplied wording or an unambiguous same-code status title before falling back to the [NIEM 2.1 dictionary](../src/domain/niem.ts). Unknown codes stay visible; internal codes never drive predicted outcomes or stages.
+- **Appointments & events:** Generic appointments never guess interview vs. biometrics. Bare dates and UTC midnight remain calendar dates; `.ics` exports omit personal identifiers. Event titles prefer supplied wording, then the [NIEM 2.1 dictionary](../src/domain/niem.ts), before falling back to an unambiguous same-code status title. Unknown codes stay visible; internal codes never drive predicted outcomes or stages.
 - **Notice jumps & USPS links:** Evidence requests jump to a notice only when exactly one notice on the case matches `noticeId` (or `letterId`). Recognized USPS tracking formats in status/notice text ([USCIS delivery guidance](https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-your-notice-or-secure-identity-document-or-card)) become click-only `tools.usps.com` links; unknown carriers and arbitrary links are ignored.
 
 ### Timeline and change journal

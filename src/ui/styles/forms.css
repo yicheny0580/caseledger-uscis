@@ -32,11 +32,10 @@
   justify-content: space-between;
   gap: 16px;
 }
-.settings-group select {
+.settings-group .select-wrap {
   width: min(48%, 170px);
   flex: none;
   margin: 0;
-  cursor: pointer;
 }
 .settings-group small {
   margin-top: 4px;

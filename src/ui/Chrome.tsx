@@ -124,18 +124,21 @@ export function Sidebar({
         </button>
       </div>
       {!hide && groups.length > 0 && (
-        <select
-          aria-label={t('Filter group', 'Filtrar grupo')}
-          value={group}
-          onChange={(e) => setGroup(e.currentTarget.value)}
-        >
-          <option value="">{t('All groups', 'Todos los grupos')}</option>
-          {groups.map((g) => (
-            <option key={g} value={g}>
-              {g}
-            </option>
-          ))}
-        </select>
+        <span class="select-wrap">
+          <select
+            aria-label={t('Filter group', 'Filtrar grupo')}
+            value={group}
+            onChange={(e) => setGroup(e.currentTarget.value)}
+          >
+            <option value="">{t('All groups', 'Todos los grupos')}</option>
+            {groups.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
       )}
       <div class="case-list">
         {rows.length > 0 && (

@@ -253,16 +253,19 @@ export function Timeline({ row, now }: { row: Entry; now: Date }) {
               <div class="line share-controls">
                 <label class="share-zone">
                   <span>{t('Time zone', 'Zona horaria')}</span>
-                  <select
-                    value={zone}
-                    onChange={(e) => setZone(e.currentTarget.value as ShareZone)}
-                  >
-                    {shareZones.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {t(z.label[0], z.label[1])}
-                      </option>
-                    ))}
-                  </select>
+                  <span class="select-wrap">
+                    <select
+                      value={zone}
+                      onChange={(e) => setZone(e.currentTarget.value as ShareZone)}
+                    >
+                      {shareZones.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {t(z.label[0], z.label[1])}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="chevronDown" />
+                  </span>
                 </label>
                 <button
                   type="button"

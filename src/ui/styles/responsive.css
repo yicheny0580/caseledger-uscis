@@ -87,8 +87,10 @@
     width: auto;
     padding-inline: 12px;
   }
-  aside select {
+  aside .select-wrap {
     margin: 0;
+  }
+  aside select {
     min-height: 38px;
     padding-block: 6px;
   }
@@ -145,7 +147,7 @@
     flex-wrap: wrap;
     gap: 7px;
   }
-  .settings-group select {
+  .settings-group .select-wrap {
     width: 100%;
   }
   .settings-group small {
@@ -299,6 +301,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   button,
+  select,
+  .select-wrap svg,
   .alertrow > svg,
   .overviewrow > svg {
     transition: none;

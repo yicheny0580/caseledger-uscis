@@ -54,24 +54,32 @@ export function Settings({
       <div class="settings-group">
         <label>
           {t('Language', 'Idioma')}
-          <select
-            value={p.lang}
-            onChange={(e) => update({ ...p, lang: e.currentTarget.value === 'es' ? 'es' : 'en' })}
-          >
-            <option value="en">English</option>
-            <option value="es">Español</option>
-          </select>
+          <span class="select-wrap">
+            <select
+              value={p.lang}
+              onChange={(e) => update({ ...p, lang: e.currentTarget.value === 'es' ? 'es' : 'en' })}
+            >
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+            <Icon name="chevronDown" />
+          </span>
         </label>
         <label>
           {t('Appearance', 'Apariencia')}
-          <select
-            value={p.theme}
-            onChange={(e) => update({ ...p, theme: e.currentTarget.value as Preferences['theme'] })}
-          >
-            <option value="auto">{t('Match system', 'Sistema')}</option>
-            <option value="light">{t('Light', 'Claro')}</option>
-            <option value="dark">{t('Dark', 'Oscuro')}</option>
-          </select>
+          <span class="select-wrap">
+            <select
+              value={p.theme}
+              onChange={(e) =>
+                update({ ...p, theme: e.currentTarget.value as Preferences['theme'] })
+              }
+            >
+              <option value="auto">{t('Match system', 'Sistema')}</option>
+              <option value="light">{t('Light', 'Claro')}</option>
+              <option value="dark">{t('Dark', 'Oscuro')}</option>
+            </select>
+            <Icon name="chevronDown" />
+          </span>
         </label>
       </div>
       <div class="settings-group">
@@ -112,17 +120,20 @@ export function Settings({
         </div>
         <label>
           {t('Repeat checks while this page is visible', 'Repetir consultas con la página visible')}
-          <select
-            value={p.interval}
-            onChange={(e) => update({ ...p, interval: Number(e.currentTarget.value) })}
-          >
-            <option value="0">{t('Manual', 'Manual')}</option>
-            {[15, 30, 60].map((n) => (
-              <option key={n} value={n}>
-                {n} min
-              </option>
-            ))}
-          </select>
+          <span class="select-wrap">
+            <select
+              value={p.interval}
+              onChange={(e) => update({ ...p, interval: Number(e.currentTarget.value) })}
+            >
+              <option value="0">{t('Manual', 'Manual')}</option>
+              {[15, 30, 60].map((n) => (
+                <option key={n} value={n}>
+                  {n} min
+                </option>
+              ))}
+            </select>
+            <Icon name="chevronDown" />
+          </span>
         </label>
         <Switch checked={p.notify} onChange={notify}>
           {t(

@@ -43,6 +43,7 @@ const icons = {
   report: 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6M9 16h4',
   inbox: 'M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5',
   chevron: 'M9 5l7 7-7 7',
+  chevronDown: 'M6 9l6 6 6-6',
   menu: 'M3 6h18M3 12h18M3 18h18',
   check: 'M4 12l5 5 11-11',
   github:

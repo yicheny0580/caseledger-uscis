@@ -64,14 +64,23 @@
   font-size: 12px;
   color: var(--muted);
 }
+.share-zone .select-wrap {
+  display: inline-grid;
+  width: auto;
+  margin: 0;
+}
 .share-zone select {
   width: auto;
   min-height: 30px;
-  padding: 4px 10px;
-  margin: 0;
+  padding: 5px 28px 5px 10px;
+  border-radius: 7px;
   font-size: 12px;
   color: var(--ink);
-  cursor: pointer;
+}
+.share-zone .select-wrap svg {
+  margin-inline-end: 8px;
+  width: 13px;
+  height: 13px;
 }
 .share-preview {
   flex: 1 1 auto;

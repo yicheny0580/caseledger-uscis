@@ -71,7 +71,11 @@ const options: BuildOptions = {
   charset: 'utf8',
   plugins: [multilineCss],
   outfile: 'dist/caseledger.user.js',
-  define: { __VERSION__: JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
+  define: {
+    __VERSION__: JSON.stringify(version),
+    __HOMEPAGE__: JSON.stringify(homepage),
+    'process.env.NODE_ENV': '"production"',
+  },
   banner: { js: `${header}\n\n${provenance}` },
   footer: {
     js: `/*

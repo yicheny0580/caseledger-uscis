@@ -282,6 +282,7 @@ export function App({ found, signOut }: Props) {
           row={row}
           index={all.indexOf(row) + 1}
           key={row.id}
+          now={now}
           pending={queue.pending(row.id)}
           raw={queue.raw.get(row.id)}
           retry={() => queue.run(row.id)}
@@ -299,6 +300,15 @@ export function App({ found, signOut }: Props) {
         {...{ rows, all, archived, select, add, now }}
         available={available.length}
         pending={(id) => queue.pending(id)}
+        markAllSeen={() =>
+          write(
+            db.seenAll(
+              rows
+                .filter((r) => !r.archived && unread(r) > 0)
+                .map((r) => ({ id: r.id, number: r.journal[0]?.number ?? 0 })),
+            ),
+          )
+        }
       />
     )
   }
@@ -356,6 +366,26 @@ export function App({ found, signOut }: Props) {
                     >
                       <Icon name="report" />
                       <span>{t('Print & export', 'Imprimir y exportar')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="subtle"
+                      aria-pressed={prefs.hide}
+                      aria-label={
+                        prefs.hide
+                          ? t('Show private details', 'Mostrar datos privados')
+                          : t('Hide private details', 'Ocultar datos privados')
+                      }
+                      title={
+                        prefs.hide
+                          ? t('Privacy mode on', 'Modo privado activado')
+                          : t('Privacy mode', 'Modo privado')
+                      }
+                      onClick={() =>
+                        write(db.settings.put({ ...prefs, hide: !prefs.hide }, 'prefs'))
+                      }
+                    >
+                      <Icon name={prefs.hide ? 'eyeOff' : 'eye'} />
                     </button>
                     <button
                       type="button"
@@ -486,9 +516,23 @@ export function App({ found, signOut }: Props) {
                       'No oficial · Revise los avisos de USCIS',
                     )}
                   </span>
-                  <span>
-                    <Icon name="shield" />
-                    {t('This browser only', 'Solo este navegador')} · v{__VERSION__}
+                  <span class="footer-meta">
+                    <span class="footer-status">
+                      <Icon name="shield" />
+                      {t('This browser only', 'Solo este navegador')} · v{__VERSION__}
+                    </span>
+                    <a
+                      class="footer-link"
+                      href={__HOMEPAGE__}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      referrerPolicy="no-referrer"
+                      aria-label={t('GitHub repository', 'Repositorio en GitHub')}
+                      title={t('Source on GitHub', 'Código fuente en GitHub')}
+                    >
+                      <Icon name="github" />
+                      <span>GitHub</span>
+                    </a>
                   </span>
                 </footer>
               </div>

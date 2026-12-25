@@ -8,7 +8,8 @@ CaseLedger runs strictly inside your signed-in `my.uscis.gov` tab. It never send
 - **When checks run:** With **Auto-add** on (default), newly visible receipts are checked once automatically. Later checks happen only when you click **Refresh**, or on an opt-in interval while the tab is visible.
 - **Links you click:**
   - Opening USCIS processing times navigates to `egov.uscis.gov/processing-times/` without a receipt or referrer.
-  - Clicking **Track with USPS** opens `tools.usps.com` with only the validated tracking number and no referrer. No automatic carrier lookups occur, and Privacy mode hides external links.
+  - Clicking **Track with USPS** opens `tools.usps.com` with only the validated tracking number and no referrer. No automatic carrier lookups occur, and Privacy mode hides USPS tracking links.
+  - Clicking the **GitHub** repository or **Report an issue** links in the footer or Settings opens `github.com/yicheny0580/caseledger-uscis` without any case data or referrer.
 - **Script updates:** Your userscript manager checks whichever source you installed from (GitHub Releases or Greasy Fork) for newer versions of `caseledger.user.js`. CaseLedger itself never contacts GitHub or Greasy Fork or sends any case data there.
 
 ## What is saved in your browser
@@ -21,7 +22,7 @@ CaseLedger runs strictly inside your signed-in `my.uscis.gov` tab. It never send
 
 ## Privacy mode and deleting data
 
-- **Privacy mode:** Hides office badges on `my.uscis.gov` and conceals receipt numbers, offices, external links, and free text inside the panel. Keep in mind that the underlying myUSCIS page remains visible, text typed into **Add case** remains visible, and masked reports still contain form codes, dates, flags, and counts—always review before sharing.
+- **Privacy mode:** Hides office badges on `my.uscis.gov` and conceals receipt numbers, offices, USPS tracking links, and free text inside the panel. Keep in mind that the underlying myUSCIS page remains visible, text typed into **Add case** remains visible, and masked reports still contain form codes, dates, flags, and counts—always review before sharing.
 - **Remove a single case:** Deletes that case and its history, storing only a local SHA-256 hash so auto-add will not re-add it automatically. (A known receipt can still be matched against that hash; adding the receipt back manually removes the hash.)
 - **Erase everything:** **Settings → Erase everything** clears all saved cases, history, and removal hashes, resets preferences, and turns auto-add off. Files you already downloaded and external calendar reminders stay on your device. Clearing browser site data for `my.uscis.gov` also clears all origin storage and signs you out.
 

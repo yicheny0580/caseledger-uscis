@@ -3,7 +3,8 @@ import { useContext, useMemo } from 'preact/hooks'
 import type { Locale } from '../domain/dates'
 import type { Entry } from '../domain/model'
 import { receiptNumber } from '../domain/schema'
-import { Icon } from './common'
+import { language } from '../domain/summary'
+import { CopyButton, Icon } from './common'
 import { officeInfo } from './office'
 
 type Offices = {
@@ -57,12 +58,29 @@ export function OfficeBadge({ number, full = false }: { number: string; full?: b
   )
 }
 
-export function Receipt({ number, full = false }: { number: string; full?: boolean }) {
-  const { hide } = useContext(OfficeContext)
+export function Receipt({
+  number,
+  full = false,
+  copyable = false,
+}: {
+  number: string
+  full?: boolean
+  copyable?: boolean
+}) {
+  const { hide, lang } = useContext(OfficeContext)
   if (hide) return null
+  const t = language(lang)
   return (
     <span class="receipt">
       <span class="receipt-number">{number}</span>
+      {copyable && (
+        <CopyButton
+          value={number}
+          label={t('Copy receipt number', 'Copiar número de recibo')}
+          copiedLabel={t('Copied', 'Copiado')}
+          class="subtle copy-inline"
+        />
+      )}
       <OfficeBadge number={number} full={full} />
     </span>
   )

@@ -91,6 +91,19 @@ export class Store extends Dexie {
         row.seen = Math.max(row.seen, number)
       })
   }
+  seenAll(entries: { id: string; number: number }[]) {
+    if (!entries.length) return Promise.resolve()
+    return this.transaction('rw', this.cases, async () => {
+      for (const { id, number } of entries) {
+        await this.cases
+          .where('id')
+          .equals(id)
+          .modify((row) => {
+            row.seen = Math.max(row.seen, number)
+          })
+      }
+    })
+  }
   archive(id: string, archived: boolean) {
     return this.cases.update(id, { archived, ticket: undefined })
   }

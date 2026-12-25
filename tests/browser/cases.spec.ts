@@ -1,4 +1,4 @@
-import { receipt, second } from '../data.ts'
+import { receipt, sample, second } from '../data.ts'
 import { expect, test } from './page.ts'
 
 test('failed receipt can be corrected, deleted and stays removed after reload', async ({
@@ -276,3 +276,86 @@ for (const code of [401, 403]) {
     await expect(site.ui.getByText('Your case list is empty')).toBeVisible()
   })
 }
+
+test('footer and settings link to GitHub, header toggles privacy, and copy and mark-all-seen work', async ({
+  site,
+  page,
+}) => {
+  await page.clock.setFixedTime('2026-08-10T10:30:00-04:00')
+  await page.addInitScript(() => {
+    const writes: string[] = []
+    ;(window as unknown as { __copied?: string[] }).__copied = writes
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          writes.push(text)
+        },
+      },
+    })
+  })
+  const repo = 'https://github.com/yicheny0580/caseledger-uscis'
+  const other = sample(second)
+  other.detail.updatedAtTimestamp = '2026-08-09T12:00:00Z'
+  site.additional.set(second, other)
+  site.source.detail.updatedAtTimestamp = '2026-08-09T12:00:00Z'
+  await site.open()
+
+  const footerGitHub = site.ui.locator('footer a')
+  await expect(footerGitHub).toHaveAttribute('href', repo)
+  await expect(footerGitHub).toHaveAttribute('target', '_blank')
+  await expect(footerGitHub).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(footerGitHub).toHaveAttribute('referrerpolicy', 'no-referrer')
+
+  await site.button('Settings').click()
+  const settingsGitHub = site.ui.locator('.settings-footer').getByRole('link', { name: 'GitHub' })
+  const settingsIssues = site.ui
+    .locator('.settings-footer')
+    .getByRole('link', { name: 'Report an issue' })
+  await expect(settingsGitHub).toHaveAttribute('href', repo)
+  await expect(settingsIssues).toHaveAttribute('href', `${repo}/issues`)
+  await expect(settingsIssues).toHaveAttribute('referrerpolicy', 'no-referrer')
+
+  await site.add(receipt, 'PRIVATE ALIAS')
+  await expect(site.button('Refresh')).toBeEnabled()
+  await expect(site.ui.locator('.facts')).toContainText('1 day ago')
+
+  await site.button('Copy receipt number').click()
+  await expect(site.button('Copied')).toBeVisible()
+  expect(
+    await page.evaluate(() => (window as unknown as { __copied?: string[] }).__copied),
+  ).toEqual([receipt])
+
+  await site.button('Source data').click()
+  await site.ui.locator('.source-json summary').first().click()
+  await site.ui.locator('.source-json').first().getByRole('button', { name: 'Copy JSON' }).click()
+  const copied = await page.evaluate(
+    () => (window as unknown as { __copied?: string[] }).__copied ?? [],
+  )
+  expect(copied).toHaveLength(2)
+  expect(JSON.parse(copied[1]!).data.receiptNumber).toBe(receipt)
+
+  // Toggle privacy directly from the header without leaving the case view.
+  await site.button('Hide private details').click()
+  await expect(site.ui.getByRole('dialog')).not.toContainText(/PRIVATE ALIAS|IOE0000000001/)
+  await expect(site.button('Show private details')).toHaveAttribute('aria-pressed', 'true')
+  await site.open()
+  await expect(site.button('Show private details')).toHaveAttribute('aria-pressed', 'true')
+  await site.button('Show private details').click()
+  await expect(site.button('Hide private details')).toHaveAttribute('aria-pressed', 'false')
+
+  // Mark all unread cases seen from the Action center in one step.
+  await site.add(second)
+  await expect(site.button('Refresh')).toBeEnabled()
+  site.source.detail.closed = true
+  other.detail.closed = true
+  await site.button('Refresh all').click()
+  await expect(site.button('Refresh all')).toBeEnabled()
+  await site.ui.locator('aside').getByRole('button', { name: 'All cases' }).click()
+  await expect(site.ui.locator('.overviewrow .badge')).toHaveCount(2)
+  await site.button('Mark all seen').click()
+  await expect(site.ui.locator('.overviewrow .badge')).toHaveCount(0)
+  await expect(site.button('Mark all seen')).toHaveCount(0)
+  await site.open()
+  await expect(site.ui.locator('.badge')).toHaveCount(0)
+})

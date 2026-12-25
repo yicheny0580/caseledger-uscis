@@ -1,5 +1,11 @@
 # CaseLedger
 
+[![Latest release](https://img.shields.io/github/v/release/yicheny0580/caseledger-uscis?label=release)](https://github.com/yicheny0580/caseledger-uscis/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/yicheny0580/caseledger-uscis/ci.yml?branch=main&label=CI)](https://github.com/yicheny0580/caseledger-uscis/actions/workflows/ci.yml)
+[![Greasy Fork installs](https://img.shields.io/greasyfork/dt/612844?label=Greasy%20Fork%20installs)](https://greasyfork.org/en/scripts/612844-caseledger-unofficial-uscis-case-tracker)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue)](LICENSE)
+[![@grant none](https://img.shields.io/badge/%40grant-none-brightgreen)](docs/PRIVACY.md)
+
 A single-file userscript for the signed-in [myUSCIS account page](https://my.uscis.gov/account/applicant). Track case updates, office changes, notices, evidence requests, appointments, and document revisions directly in your browser.
 
 > **Disclaimer**

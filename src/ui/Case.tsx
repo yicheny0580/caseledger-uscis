@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks'
-import { calendar, daysSince, parseDate, stamp, when } from '../domain/dates'
+import { calendar, parseDate, relativeDays, stamp, when } from '../domain/dates'
 import { deliveryNumbers } from '../domain/delivery'
 import { type Entry, type Failure, filed, form, unread } from '../domain/model'
 import { matchingNotice, noticesOf, officeLabel, reportedOffice } from '../domain/observations'
@@ -7,7 +7,7 @@ import { type Evidence, type Notice, sources } from '../domain/schema'
 import { evidenceState } from '../domain/summary'
 import { download } from '../services/files'
 import type { Raw } from '../services/uscis'
-import { Icon, Label, usePrefs } from './common'
+import { CopyButton, Icon, Label, usePrefs } from './common'
 import { Documents } from './Documents'
 import { Receipt, ReceiptText } from './Receipt'
 import { Timeline } from './Timeline'
@@ -192,7 +192,7 @@ function NoticeCard({
   )
 }
 
-function Details({ row }: { row: Entry }) {
+function Details({ row, now }: { row: Entry; now: Date }) {
   const { lang, t, hide } = usePrefs()
   const d = row.detail.last?.value
   const s = row.status.last?.value
@@ -208,16 +208,15 @@ function Details({ row }: { row: Entry }) {
     el?.focus({ preventScroll: true })
     el?.scrollIntoView({ block: 'center' })
   }
-  const days = daysSince(filed(row))
+  const filedAt = filed(row)
+  const filedAge = relativeDays(filedAt, lang, now)
+  const updatedAt = d?.updatedAtTimestamp ?? d?.updatedAt ?? s?.modifiedDate
+  const updatedAge = relativeDays(updatedAt, lang, now)
   const yes = (v?: boolean | null) =>
     v == null ? t('Unknown', 'Desconocido') : v ? t('Yes', 'Sí') : t('No', 'No')
   const { office, saved } = reportedOffice(row)
   const facts = [
-    [
-      t('Filed', 'Presentado'),
-      when(filed(row), lang) +
-        (days != null && days >= 0 ? ` · ${days}${t(' days ago', ' días atrás')}` : ''),
-    ],
+    [t('Filed', 'Presentado'), [when(filedAt, lang), filedAge].filter(Boolean).join(' · ')],
     [
       saved
         ? t('Last known office', 'Última oficina conocida')
@@ -228,7 +227,7 @@ function Details({ row }: { row: Entry }) {
     [t('Closed', 'Cerrado'), yes(d?.closed)],
     [
       t('Record updated', 'Registro actualizado'),
-      when(d?.updatedAtTimestamp ?? d?.updatedAt ?? s?.modifiedDate, lang, true),
+      [when(updatedAt, lang, true), updatedAge].filter(Boolean).join(' · '),
     ],
     [t('Filing channel', 'Canal de presentación'), (!hide && d?.elisChannelType) || '—'],
     [
@@ -359,6 +358,7 @@ function Details({ row }: { row: Entry }) {
 export function Case({
   row,
   index,
+  now,
   raw,
   pending,
   retry,
@@ -369,6 +369,7 @@ export function Case({
 }: {
   row: Entry
   index: number
+  now: Date
   raw?: Raw
   pending: boolean
   retry: () => void
@@ -396,7 +397,7 @@ export function Case({
           {!hide && (
             <div class="line receipt-line">
               {row.nickname && form(row) && <span class="form-code">{form(row)}</span>}
-              <Receipt number={row.receipt} full />
+              <Receipt number={row.receipt} full copyable />
             </div>
           )}
           <h2>
@@ -494,7 +495,7 @@ export function Case({
               ),
             )}
           </nav>
-          {tab === 0 && !missing && <Details row={row} />}
+          {tab === 0 && !missing && <Details row={row} now={now} />}
           {tab === 1 && <Timeline row={row} />}
           {tab === 2 && <Documents row={row} />}
           {tab === 3 && !hide && (
@@ -510,15 +511,26 @@ export function Case({
                   {t('Refresh to view source data.', 'Actualice para ver los datos de origen.')}
                 </p>
               )}
-              {sources.map(
-                (k) =>
-                  raw?.[k] && (
-                    <details key={k}>
+              {sources.map((k) => {
+                const text = raw?.[k] ? JSON.stringify(raw[k], null, 2) : undefined
+                return (
+                  text && (
+                    <details key={k} class="source-json">
                       <summary>{k}</summary>
-                      <pre>{JSON.stringify(raw[k], null, 2)}</pre>
+                      <div class="source-tools">
+                        <CopyButton
+                          value={text}
+                          label={t('Copy JSON', 'Copiar JSON')}
+                          copiedLabel={t('Copied', 'Copiado')}
+                          text={t('Copy JSON', 'Copiar JSON')}
+                          class="copy-json"
+                        />
+                      </div>
+                      <pre>{text}</pre>
                     </details>
-                  ),
-              )}
+                  )
+                )
+              })}
             </>
           )}
         </>

@@ -103,9 +103,13 @@ test('the built panel remains usable with host styles, keyboard and dark mode', 
   await site.ui.locator('.alertrow').first().click()
   await take('mobile-case')
   const main = site.ui.locator('main')
+  const header = site.ui.locator('header')
+  const footer = site.ui.locator('footer')
   for (const width of [320, 375, 430, 768, 1024]) {
     await page.setViewportSize({ width, height: 740 })
     expect(await main.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+    expect(await header.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+    expect(await footer.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
   }
   site.codes = { status: 404, detail: 404, documents: 404 }
   await page.setViewportSize({ width: 375, height: 780 })

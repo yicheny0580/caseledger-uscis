@@ -121,3 +121,44 @@ it('rolls back a failed case write without advancing the journal or losing a nic
   await store.seen(id, 0)
   expect(unread((await store.cases.get(id))!)).toBe(0)
 })
+
+it('marks multiple unread cases seen atomically without lowering higher seen counters', async () => {
+  const firstCase = await store.edit(info)
+  const secondCase = await store.edit({ ...info, receipt: second })
+  const data2 = sample(second)
+  const readings2: Readings = {
+    detail: { ok: true, value: data2.detail },
+    status: { ok: true, value: data2.status },
+    documents: { ok: true, value: data2.documents },
+  }
+  const t1 = (await store.begin(firstCase.id))!
+  const t2 = (await store.begin(secondCase.id))!
+  await store.commit(firstCase.id, t1.ticket, readings, signal)
+  await store.commit(secondCase.id, t2.ticket, readings2, signal)
+  const t1b = (await store.begin(firstCase.id))!
+  const t2b = (await store.begin(secondCase.id))!
+  await store.commit(
+    firstCase.id,
+    t1b.ticket,
+    { ...readings, detail: { ok: true, value: { ...data.detail, closed: true } } },
+    signal,
+  )
+  await store.commit(
+    secondCase.id,
+    t2b.ticket,
+    { ...readings2, detail: { ok: true, value: { ...data2.detail, closed: true } } },
+    signal,
+  )
+  expect(unread((await store.cases.get(firstCase.id))!)).toBe(1)
+  expect(unread((await store.cases.get(secondCase.id))!)).toBe(1)
+  await store.seenAll([])
+  expect(unread((await store.cases.get(firstCase.id))!)).toBe(1)
+  await store.seenAll([
+    { id: firstCase.id, number: 1 },
+    { id: secondCase.id, number: 1 },
+  ])
+  expect(unread((await store.cases.get(firstCase.id))!)).toBe(0)
+  expect(unread((await store.cases.get(secondCase.id))!)).toBe(0)
+  await store.seenAll([{ id: firstCase.id, number: 0 }])
+  expect((await store.cases.get(firstCase.id))?.seen).toBe(1)
+})

@@ -34,6 +34,13 @@ export function daysSince(value: DateValue, now = new Date()) {
   if (!parsed) return
   return (Date.parse(localDay(now)) - Date.parse(parsed.day)) / dayMs
 }
+export function relativeDays(value: DateValue, lang: Locale, now = new Date()) {
+  const days = daysSince(value, now)
+  if (days == null || days < 0) return
+  if (days === 0) return lang === 'es' ? 'hoy' : 'today'
+  if (days === 1) return lang === 'es' ? 'hace 1 día' : '1 day ago'
+  return lang === 'es' ? `hace ${days} días` : `${days} days ago`
+}
 export function when(value: DateValue, lang: Locale, withTime = false) {
   const parsed = parseDate(value)
   if (!parsed) return '—'

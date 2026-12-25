@@ -13,6 +13,7 @@ export function Overview({
   add,
   available,
   pending,
+  markAllSeen,
   now,
   archived,
 }: {
@@ -22,6 +23,7 @@ export function Overview({
   add: () => void
   available: number
   pending: (id: string) => boolean
+  markAllSeen: () => void
   now: Date
   archived: boolean
 }) {
@@ -40,6 +42,7 @@ export function Overview({
     inquiry: t('Review inquiry date', 'Revisar fecha de consulta'),
   }
   const changed = rows.filter((r) => unread(r) > 0)
+  const unreadTotal = changed.reduce((n, r) => n + unread(r), 0)
   const errors = rows.filter((row) => sources.some((k) => row[k].error))
   const checking = rows.some((row) => pending(row.id))
   const filters = [
@@ -193,19 +196,27 @@ export function Overview({
             {t('Case overview', 'Resumen de casos')} <span class="count">{rows.length}</span>
           </h3>
           {!!(changed.length || errors.length) && (
-            <div class="filters">
-              {filters
-                .filter((f) => f.rows.length)
-                .map((f) => (
-                  <button
-                    type="button"
-                    key={f.key}
-                    aria-pressed={f === selected}
-                    onClick={() => setFilter(f.key)}
-                  >
-                    {f.label} {f.key !== 'all' && f.rows.length}
-                  </button>
-                ))}
+            <div class="line overview-tools">
+              {!archived && unreadTotal > 0 && (
+                <button type="button" class="subtle mark-all" onClick={markAllSeen}>
+                  <Icon name="check" />
+                  {t('Mark all seen', 'Marcar todo visto')}
+                </button>
+              )}
+              <div class="filters">
+                {filters
+                  .filter((f) => f.rows.length)
+                  .map((f) => (
+                    <button
+                      type="button"
+                      key={f.key}
+                      aria-pressed={f === selected}
+                      onClick={() => setFilter(f.key)}
+                    >
+                      {f.label} {f.key !== 'all' && f.rows.length}
+                    </button>
+                  ))}
+              </div>
             </div>
           )}
         </div>

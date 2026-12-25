@@ -655,6 +655,8 @@ footer {
   font-size: 11px;
 }
 footer span,
+footer a,
+.settings-footer a,
 .today,
 .kicker,
 .text-link,
@@ -663,6 +665,88 @@ footer span,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.footer-meta {
+  gap: 10px;
+}
+.footer-link {
+  margin: 0;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 2px 5px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+.footer-link:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.footer-link svg {
+  width: 14px;
+  height: 14px;
+}
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.settings-footer .line {
+  gap: 6px;
+}
+.settings-footer .footer-link {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.copy-inline {
+  min-height: 24px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.copy-inline svg {
+  width: 13px;
+  height: 13px;
+}
+.copy-inline:enabled:hover {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: transparent;
+}
+.source-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.copy-json {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.copy-json svg {
+  width: 14px;
+  height: 14px;
+}
+button[data-copied="true"],
+button[data-copied="true"]:enabled:hover {
+  color: var(--success);
+}
+.overview-tools {
+  gap: 8px;
+}
+.mark-all {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.mark-all svg {
+  width: 14px;
+  height: 14px;
 }
 button > svg,
 footer svg,
@@ -1612,8 +1696,20 @@ button.danger:enabled:hover {
     padding: 9px 13px;
     font-size: 10px;
   }
-  footer svg {
+  .footer-status svg {
     display: none;
+  }
+  .footer-meta {
+    gap: 6px;
+  }
+  .footer-link {
+    padding: 2px 3px;
+  }
+  footer .footer-link span {
+    display: none;
+  }
+  header .subtle {
+    padding: 7px;
   }
   .tabs {
     width: 100%;
@@ -1631,6 +1727,21 @@ button.danger:enabled:hover {
   }
 }
 @media (max-width: 385px) {
+  header {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .brandmark {
+    width: 28px;
+    height: 28px;
+  }
+  header .subtle {
+    padding: 6px;
+  }
   .tabs button {
     padding-inline: 3px;
     font-size: 11px;

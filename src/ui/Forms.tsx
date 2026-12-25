@@ -372,10 +372,37 @@ export function Settings({
           {t('Erase everything', 'Borrar todo')}
         </button>
       </div>
-      <small>
-        CaseLedger v{__VERSION__} ·{' '}
-        {t('Unofficial. Verify details with USCIS.', 'No oficial. Verifique los datos con USCIS.')}
-      </small>
+      <div class="settings-footer">
+        <small>
+          CaseLedger v{__VERSION__} ·{' '}
+          {t(
+            'Unofficial. Verify details with USCIS.',
+            'No oficial. Verifique los datos con USCIS.',
+          )}
+        </small>
+        <div class="line">
+          <a
+            class="footer-link"
+            href={__HOMEPAGE__}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+          >
+            <Icon name="github" />
+            GitHub
+          </a>
+          <a
+            class="footer-link"
+            href={`${__HOMEPAGE__}/issues`}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+          >
+            {t('Report an issue', 'Reportar un problema')}
+            <Icon name="external" />
+          </a>
+        </div>
+      </div>
     </div>
   )
 }

@@ -10,7 +10,8 @@ npm run build
 ```
 
 - Built output: **`dist/caseledger.user.js`** (gitignored; bundles styles, runtime dependencies, NIEM dictionary, and all license notices).
-- Live rebuild during development: `npm run watch`.
+- Local preview sandbox (no userscript install required): **`npm run dev`** serves a synthetic myUSCIS account page with live reload and state-change simulation controls at `http://127.0.0.1:4173` (or `http://127.0.0.1:4173/?open=1` to open the panel immediately).
+- Live rebuild of the userscript file: `npm run watch`.
 - Test only against synthetic fixtures or your own authorized account. Never commit real receipt numbers, responses, or screenshots.
 
 ## Repository layout
@@ -24,6 +25,7 @@ npm run build
 | `src/domain/` | Case model, date/timezone logic, reconciliation, timeline, NIEM dictionary, timeline sharing |
 | `src/ui/` | Preact components, isolated CSS, and portal office badges (keep keyboard accessible + EN/ES copy) |
 | `scripts/build.ts` | Bundles unminified `dist/caseledger.user.js` and verifies reproducibility and Greasy Fork compliance |
+| `scripts/dev.ts` | Local preview sandbox (`npm run dev`) with synthetic cases, state-change simulators, and live reload |
 
 ## Verification suite
 

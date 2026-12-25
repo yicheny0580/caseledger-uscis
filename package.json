@@ -12,6 +12,7 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "build": "node scripts/build.ts",
+    "dev": "node scripts/dev.ts",
     "watch": "node scripts/build.ts --watch",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",

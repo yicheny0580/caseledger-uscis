@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CaseLedger — Unofficial USCIS Case Tracker
 // @namespace    https://github.com/yicheny0580/caseledger-uscis
-// @version      2.0.8
+// @version      2.0.9
 // @description  See updates, notices and case history in your signed-in USCIS account.
 // @match        https://my.uscis.gov/account/*
 // @match        https://my.uscis.gov/account
@@ -14765,6 +14765,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     report: "M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6M9 16h4",
     inbox: "M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5",
     chevron: "M9 5l7 7-7 7",
+    chevronDown: "M6 9l6 6 6-6",
     menu: "M3 6h18M3 12h18M3 18h18",
     check: "M4 12l5 5 11-11",
     github: "M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4 M9 18c-4.51 2-5-2-7-2",
@@ -15997,17 +15998,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const titles = code ? statusTitlesByCode.get(code) : void 0;
       const matchedStatus = titles?.size === 1 ? titles.values().next().value : void 0;
       const dict = code && Object.hasOwn(meanings, code) ? meanings[code] : void 0;
-      const desc = supplied ?? matchedStatus ?? dict;
+      const desc = supplied ?? dict ?? matchedStatus;
       if (!code && !desc) continue;
       const occurred = formatValue(bestDate(e.eventTimestamp, e.eventDateTime), zone);
       const latest = formatValue(
         bestDate(e.updatedAtTimestamp, e.updatedAt, e.createdAtTimestamp, e.createdAt),
         zone
       );
-      const primary = occurred ?? latest;
-      if (primary) {
-        coveredStamps.add(primary.stamp);
-        coveredDays.add(primary.day);
+      const primary = occurred && latest ? latest.sortAt > occurred.sortAt ? latest : occurred : occurred ?? latest;
+      if (occurred) {
+        coveredStamps.add(occurred.stamp);
+        coveredDays.add(occurred.day);
       }
       if (latest) {
         coveredStamps.add(latest.stamp);
@@ -16016,8 +16017,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const evOffice = scrub(officeLabel(e));
       let text2 = code ? desc ? `${t("API event", "Evento API")} [${code}]: ${desc}` : `${t("API event", "Evento API")} [${code}]` : `${t("API event", "Evento API")}: ${desc}`;
       if (evOffice) text2 += ` · ${evOffice}`;
-      if (occurred && latest && latest.stamp !== occurred.stamp && latest.sortAt > occurred.sortAt) {
-        text2 += ` (${t("updated", "actualizado")} ${latest.stamp})`;
+      if (occurred && latest && primary === latest && latest.stamp !== occurred.stamp) {
+        text2 += ` (${t("event", "evento")}: ${occurred.stamp})`;
       }
       items.push({
         sortAt: primary?.sortAt ?? Number.POSITIVE_INFINITY,
@@ -16030,7 +16031,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const updateCandidates = [];
     for (const batch of entry.journal) {
       const { day } = zonedParts(new Date(batch.at), zone);
-      const daySort = Date.parse(`${day}T00:00:00Z`);
       for (const change of batch.changes) {
         if (change.kind === "office") {
           const before = scrub(change.before);
@@ -16038,7 +16038,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           const move = [before, after].filter(Boolean).join(" → ");
           if (move) {
             items.push({
-              sortAt: daySort,
+              sortAt: batch.at,
               order: 5,
               day,
               stamp: day,
@@ -16054,7 +16054,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           );
           if (acked) {
             items.push({
-              sortAt: daySort,
+              sortAt: batch.at,
               order: 5,
               day,
               stamp: day,
@@ -16159,8 +16159,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       rows.push({
         kind: "event",
         type: t("Event", "Evento"),
-        titleSource: e.eventDescription ? void 0 : known2 ? "status" : definition ? "dictionary" : void 0,
-        title: e.eventDescription || known2 || definition || t("Untranslated event", "Evento sin traducción"),
+        titleSource: e.eventDescription ? void 0 : definition ? "dictionary" : known2 ? "status" : void 0,
+        title: e.eventDescription || definition || known2 || t("Untranslated event", "Evento sin traducción"),
         ...dates,
         eventTimes: eventTimes(dates),
         firstSeenAt,
@@ -16407,6 +16407,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       () => sharing && !hide2 ? shareTimeline(row, { lang, zone, now }) : "",
       [sharing, hide2, row, lang, zone, now]
     );
+    useEffect(() => {
+      if (!sharing || hide2) return;
+      function onKey(e) {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        document.removeEventListener("keydown", onKey, true);
+        setSharing(false);
+      }
+      document.addEventListener("keydown", onKey, true);
+      return () => document.removeEventListener("keydown", onKey, true);
+    }, [sharing, hide2]);
     const changes = items.filter((item) => item.change);
     const filters = [
       { key: "all", name: t("All", "Todos"), rows: items },
@@ -16458,28 +16470,65 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           )) })
         ] })
       ] }),
-      sharing && !hide2 && /* @__PURE__ */ createVNode2("div", { class: "slab share-box", children: [
-        /* @__PURE__ */ createVNode2("div", { class: "line spread share-bar", children: [
-          /* @__PURE__ */ createVNode2("label", { class: "share-zone", children: [
-            /* @__PURE__ */ createVNode2("span", { children: t("Time zone", "Zona horaria") }),
-            /* @__PURE__ */ createVNode2("select", { value: zone, onChange: (e) => setZone(e.currentTarget.value), children: shareZones.map((z) => /* @__PURE__ */ createVNode2("option", { value: z.id, children: t(z.label[0], z.label[1]) }, z.id)) })
+      sharing && !hide2 && /* @__PURE__ */ createVNode2("div", { class: "share-backdrop", children: [
+        /* @__PURE__ */ createVNode2(
+          "button",
+          {
+            type: "button",
+            class: "share-dismiss",
+            tabIndex: -1,
+            "aria-label": t("Dismiss share preview", "Cerrar vista previa"),
+            onClick: () => setSharing(false)
+          }
+        ),
+        /* @__PURE__ */ createVNode2("section", { class: "share-popover", "aria-label": t("Share timeline", "Compartir cronología"), children: [
+          /* @__PURE__ */ createVNode2("div", { class: "line spread share-head", children: [
+            /* @__PURE__ */ createVNode2("h4", { children: t("Share timeline", "Compartir cronología") }),
+            /* @__PURE__ */ createVNode2("div", { class: "line share-controls", children: [
+              /* @__PURE__ */ createVNode2("label", { class: "share-zone", children: [
+                /* @__PURE__ */ createVNode2("span", { children: t("Time zone", "Zona horaria") }),
+                /* @__PURE__ */ createVNode2("span", { class: "select-wrap", children: [
+                  /* @__PURE__ */ createVNode2(
+                    "select",
+                    {
+                      value: zone,
+                      onChange: (e) => setZone(e.currentTarget.value),
+                      children: shareZones.map((z) => /* @__PURE__ */ createVNode2("option", { value: z.id, children: t(z.label[0], z.label[1]) }, z.id))
+                    }
+                  ),
+                  /* @__PURE__ */ createVNode2(Icon, { name: "chevronDown" })
+                ] })
+              ] }),
+              /* @__PURE__ */ createVNode2(
+                "button",
+                {
+                  type: "button",
+                  class: "subtle share-close",
+                  "aria-label": t("Close share preview", "Cerrar vista previa"),
+                  onClick: () => setSharing(false),
+                  children: /* @__PURE__ */ createVNode2(Icon, { name: "close" })
+                }
+              )
+            ] })
           ] }),
-          /* @__PURE__ */ createVNode2(
-            CopyButton,
-            {
-              value: shared,
-              label: t("Copy timeline", "Copiar cronología"),
-              copiedLabel: t("Copied", "Copiado"),
-              text: t("Copy", "Copiar"),
-              class: "primary share-copy"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ createVNode2("pre", { class: "share-preview", children: shared }),
-        /* @__PURE__ */ createVNode2("small", { children: t(
-          "Receipt numbers, names, filenames, free text, and internal IDs are omitted.",
-          "Se omiten números de recibo, nombres, archivos, texto libre e identificadores internos."
-        ) })
+          /* @__PURE__ */ createVNode2("pre", { class: "share-preview", children: shared }),
+          /* @__PURE__ */ createVNode2("div", { class: "line spread share-foot", children: [
+            /* @__PURE__ */ createVNode2("small", { children: t(
+              "Receipt numbers, names, filenames, free text, and internal IDs are omitted.",
+              "Se omiten números de recibo, nombres, archivos, texto libre e identificadores internos."
+            ) }),
+            /* @__PURE__ */ createVNode2(
+              CopyButton,
+              {
+                value: shared,
+                label: t("Copy timeline", "Copiar cronología"),
+                copiedLabel: t("Copied", "Copiado"),
+                text: t("Copy", "Copiar"),
+                class: "primary share-copy"
+              }
+            )
+          ] })
+        ] })
       ] }),
       /* @__PURE__ */ createVNode2("p", { class: "timeline-help", children: hide2 ? t(
         "Privacy mode shows only change labels and check times.",
@@ -16733,18 +16782,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           t("Archive", "Archivo")
         ] })
       ] }),
-      !hide2 && groups.length > 0 && /* @__PURE__ */ createVNode2(
-        "select",
-        {
-          "aria-label": t("Filter group", "Filtrar grupo"),
-          value: group,
-          onChange: (e) => setGroup(e.currentTarget.value),
-          children: [
-            /* @__PURE__ */ createVNode2("option", { value: "", children: t("All groups", "Todos los grupos") }),
-            groups.map((g) => /* @__PURE__ */ createVNode2("option", { value: g, children: g }, g))
-          ]
-        }
-      ),
+      !hide2 && groups.length > 0 && /* @__PURE__ */ createVNode2("span", { class: "select-wrap", children: [
+        /* @__PURE__ */ createVNode2(
+          "select",
+          {
+            "aria-label": t("Filter group", "Filtrar grupo"),
+            value: group,
+            onChange: (e) => setGroup(e.currentTarget.value),
+            children: [
+              /* @__PURE__ */ createVNode2("option", { value: "", children: t("All groups", "Todos los grupos") }),
+              groups.map((g) => /* @__PURE__ */ createVNode2("option", { value: g, children: g }, g))
+            ]
+          }
+        ),
+        /* @__PURE__ */ createVNode2(Icon, { name: "chevronDown" })
+      ] }),
       /* @__PURE__ */ createVNode2("div", { class: "case-list", children: [
         rows.length > 0 && /* @__PURE__ */ createVNode2("div", { class: "rail-label", children: [
           t("Receipts", "Recibos"),
@@ -16787,7 +16839,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           /* @__PURE__ */ createVNode2(Icon, { name: "shield" }),
           t("This browser only", "Solo este navegador"),
           " · v",
-          "2.0.8"
+          "2.0.9"
         ] }),
         /* @__PURE__ */ createVNode2(
           "a",
@@ -17222,32 +17274,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       /* @__PURE__ */ createVNode2("div", { class: "settings-group", children: [
         /* @__PURE__ */ createVNode2("label", { children: [
           t("Language", "Idioma"),
-          /* @__PURE__ */ createVNode2(
-            "select",
-            {
-              value: p.lang,
-              onChange: (e) => update({ ...p, lang: e.currentTarget.value === "es" ? "es" : "en" }),
-              children: [
-                /* @__PURE__ */ createVNode2("option", { value: "en", children: "English" }),
-                /* @__PURE__ */ createVNode2("option", { value: "es", children: "Español" })
-              ]
-            }
-          )
+          /* @__PURE__ */ createVNode2("span", { class: "select-wrap", children: [
+            /* @__PURE__ */ createVNode2(
+              "select",
+              {
+                value: p.lang,
+                onChange: (e) => update({ ...p, lang: e.currentTarget.value === "es" ? "es" : "en" }),
+                children: [
+                  /* @__PURE__ */ createVNode2("option", { value: "en", children: "English" }),
+                  /* @__PURE__ */ createVNode2("option", { value: "es", children: "Español" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ createVNode2(Icon, { name: "chevronDown" })
+          ] })
         ] }),
         /* @__PURE__ */ createVNode2("label", { children: [
           t("Appearance", "Apariencia"),
-          /* @__PURE__ */ createVNode2(
-            "select",
-            {
-              value: p.theme,
-              onChange: (e) => update({ ...p, theme: e.currentTarget.value }),
-              children: [
-                /* @__PURE__ */ createVNode2("option", { value: "auto", children: t("Match system", "Sistema") }),
-                /* @__PURE__ */ createVNode2("option", { value: "light", children: t("Light", "Claro") }),
-                /* @__PURE__ */ createVNode2("option", { value: "dark", children: t("Dark", "Oscuro") })
-              ]
-            }
-          )
+          /* @__PURE__ */ createVNode2("span", { class: "select-wrap", children: [
+            /* @__PURE__ */ createVNode2(
+              "select",
+              {
+                value: p.theme,
+                onChange: (e) => update({ ...p, theme: e.currentTarget.value }),
+                children: [
+                  /* @__PURE__ */ createVNode2("option", { value: "auto", children: t("Match system", "Sistema") }),
+                  /* @__PURE__ */ createVNode2("option", { value: "light", children: t("Light", "Claro") }),
+                  /* @__PURE__ */ createVNode2("option", { value: "dark", children: t("Dark", "Oscuro") })
+                ]
+              }
+            ),
+            /* @__PURE__ */ createVNode2(Icon, { name: "chevronDown" })
+          ] })
         ] })
       ] }),
       /* @__PURE__ */ createVNode2("div", { class: "settings-group", children: [
@@ -17286,20 +17344,23 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         ] }),
         /* @__PURE__ */ createVNode2("label", { children: [
           t("Repeat checks while this page is visible", "Repetir consultas con la página visible"),
-          /* @__PURE__ */ createVNode2(
-            "select",
-            {
-              value: p.interval,
-              onChange: (e) => update({ ...p, interval: Number(e.currentTarget.value) }),
-              children: [
-                /* @__PURE__ */ createVNode2("option", { value: "0", children: t("Manual", "Manual") }),
-                [15, 30, 60].map((n) => /* @__PURE__ */ createVNode2("option", { value: n, children: [
-                  n,
-                  " min"
-                ] }, n))
-              ]
-            }
-          )
+          /* @__PURE__ */ createVNode2("span", { class: "select-wrap", children: [
+            /* @__PURE__ */ createVNode2(
+              "select",
+              {
+                value: p.interval,
+                onChange: (e) => update({ ...p, interval: Number(e.currentTarget.value) }),
+                children: [
+                  /* @__PURE__ */ createVNode2("option", { value: "0", children: t("Manual", "Manual") }),
+                  [15, 30, 60].map((n) => /* @__PURE__ */ createVNode2("option", { value: n, children: [
+                    n,
+                    " min"
+                  ] }, n))
+                ]
+              }
+            ),
+            /* @__PURE__ */ createVNode2(Icon, { name: "chevronDown" })
+          ] })
         ] }),
         /* @__PURE__ */ createVNode2(Switch, { checked: p.notify, onChange: notify, children: t(
           "Desktop notification when records change",
@@ -17323,7 +17384,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       /* @__PURE__ */ createVNode2("div", { class: "settings-footer", children: [
         /* @__PURE__ */ createVNode2("small", { children: [
           "CaseLedger v",
-          "2.0.8",
+          "2.0.9",
           " ·",
           " ",
           t(
@@ -17962,6 +18023,7 @@ main:focus {
   justify-content: space-between;
 }
 .layout {
+  position: relative;
   display: grid;
   height: 100%;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -18004,7 +18066,7 @@ aside > .primary,
   width: 100%;
 }
 
-aside select {
+aside .select-wrap {
   margin: 2px 0 12px;
 }
 .case-link {
@@ -18079,9 +18141,50 @@ select {
   margin-top: 6px;
   font-weight: 400;
 }
+select {
+  appearance: none;
+  padding-inline-end: 30px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+select option {
+  background: var(--card);
+  color: var(--ink);
+}
+.select-wrap {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 6px;
+}
+.select-wrap select,
+.select-wrap svg {
+  grid-area: 1 / 1;
+}
+.select-wrap select {
+  margin: 0;
+}
+.select-wrap svg {
+  justify-self: end;
+  margin-inline-end: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color 140ms ease;
+}
+.select-wrap:hover svg {
+  color: var(--ink);
+}
 input:not([type="checkbox"]):focus-visible,
 select:focus-visible {
-  border-color: var(--ring);
+  border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+  outline: 2px solid color-mix(in srgb, var(--ring) 35%, transparent);
   outline-offset: 0;
 }
 input[type="checkbox"] {
@@ -18824,11 +18927,10 @@ footer svg,
   justify-content: space-between;
   gap: 16px;
 }
-.settings-group select {
+.settings-group .select-wrap {
   width: min(48%, 170px);
   flex: none;
   margin: 0;
-  cursor: pointer;
 }
 .settings-group small {
   margin-top: 4px;
@@ -19150,8 +19252,10 @@ details[open]:not(.personal, .fresh) > summary::after {
     width: auto;
     padding-inline: 12px;
   }
-  aside select {
+  aside .select-wrap {
     margin: 0;
+  }
+  aside select {
     min-height: 38px;
     padding-block: 6px;
   }
@@ -19208,7 +19312,7 @@ details[open]:not(.personal, .fresh) > summary::after {
     flex-wrap: wrap;
     gap: 7px;
   }
-  .settings-group select {
+  .settings-group .select-wrap {
     width: 100%;
   }
   .settings-group small {
@@ -19362,6 +19466,8 @@ details[open]:not(.personal, .fresh) > summary::after {
 }
 @media (prefers-reduced-motion: reduce) {
   button,
+  select,
+  .select-wrap svg,
   .alertrow > svg,
   .overviewrow > svg {
     transition: none;
@@ -19387,12 +19493,52 @@ details[open]:not(.personal, .fresh) > summary::after {
   width: 14px;
   height: 14px;
 }
-.share-box {
-  margin-top: 14px;
-  padding: 14px 16px;
+.share-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
 }
-.share-bar {
-  gap: 10px;
+.share-dismiss,
+.share-dismiss:enabled:hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: rgb(9 9 11 / 32%);
+  cursor: default;
+}
+.share-popover {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: 100%;
+  margin-top: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 20px 48px -12px #0004,
+    0 4px 14px -4px #0002;
+}
+.share-head {
+  gap: 8px 12px;
+}
+.share-controls {
+  gap: 6px;
+}
+.share-close {
+  padding: 6px;
+  min-height: 30px;
 }
 .share-zone {
   display: inline-flex;
@@ -19401,35 +19547,48 @@ details[open]:not(.personal, .fresh) > summary::after {
   font-size: 12px;
   color: var(--muted);
 }
+.share-zone .select-wrap {
+  display: inline-grid;
+  width: auto;
+  margin: 0;
+}
 .share-zone select {
   width: auto;
   min-height: 30px;
-  padding: 4px 10px;
-  margin: 0;
+  padding: 5px 28px 5px 10px;
+  border-radius: 7px;
   font-size: 12px;
   color: var(--ink);
-  cursor: pointer;
 }
-.share-copy {
-  min-height: 30px;
-  padding: 4px 12px;
-  font-size: 12px;
-}
-.share-copy svg {
-  width: 14px;
-  height: 14px;
-}
-.share-box button.share-copy {
-  margin-top: 0;
+.share-zone .select-wrap svg {
+  margin-inline-end: 8px;
+  width: 13px;
+  height: 13px;
 }
 .share-preview {
-  margin: 12px 0 8px;
-  max-height: 280px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 12px 0;
   overflow: auto;
   font-size: 12px;
   line-height: 1.55;
   color: var(--ink);
   border: 1px solid var(--line);
+}
+.share-foot {
+  gap: 10px;
+}
+.share-foot small {
+  flex: 1 1 220px;
+}
+.share-copy {
+  min-height: 32px;
+  padding: 5px 14px;
+  font-size: 12px;
+}
+.share-copy svg {
+  width: 14px;
+  height: 14px;
 }
 .timeline-filters {
   flex-wrap: wrap;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { type BuildOptions, build, context } from 'esbuild'
+import { existsSync, readFileSync } from 'node:fs'
+import { type BuildOptions, build, context, type Plugin } from 'esbuild'
 import metadata from '../package.json' with { type: 'json' }
 
 const { homepage, version } = metadata
@@ -22,6 +22,15 @@ const header = `// ==UserScript==
 // @grant        none
 // ==/UserScript==`
 
+const bundledDependencies = Object.entries(metadata.dependencies)
+  .map(([name, ver]) => `  - ${name} ${ver} (https://www.npmjs.com/package/${name}/v/${ver})`)
+  .join('\n')
+const provenance = `/*
+Built from unminified TypeScript source (${homepage}) via \`npm run build\`.
+Bundled dependencies (all unminified):
+${bundledDependencies}
+*/`
+
 const licenses = [
   'LICENSE',
   'LICENSE.upstream',
@@ -32,18 +41,38 @@ const notices = licenses
   .map((path) => `${path}\n${readFileSync(path, 'utf8')}`)
   .join('\n')
   .replaceAll('*/', '* /')
+
+const multilineCss: Plugin = {
+  name: 'multiline-css',
+  setup(buildContext) {
+    buildContext.onLoad({ filter: /\.css$/ }, (args) => {
+      const css = readFileSync(args.path, 'utf8')
+        .replaceAll('\\', '\\\\')
+        .replaceAll('`', '\\`')
+        .replaceAll('${', '\\${')
+        .replaceAll('\r', '\\r')
+      return { contents: `export default \`${css}\``, loader: 'js' }
+    })
+  },
+}
+
 const options: BuildOptions = {
-  alias: { dexie: './node_modules/dexie/dist/dexie.mjs' },
+  alias: {
+    dexie: './node_modules/dexie/dist/dexie.mjs',
+    preact: './node_modules/preact/src/index.js',
+    'preact/hooks': './node_modules/preact/hooks/src/index.js',
+    'preact/jsx-runtime': './node_modules/preact/jsx-runtime/src/index.js',
+  },
   entryPoints: ['src/main.tsx'],
   bundle: true,
   format: 'iife',
   platform: 'browser',
   target: ['chrome120', 'firefox121', 'safari17.4'],
   charset: 'utf8',
-  loader: { '.css': 'text' },
+  plugins: [multilineCss],
   outfile: 'dist/caseledger.user.js',
   define: { __VERSION__: JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
-  banner: { js: header },
+  banner: { js: `${header}\n\n${provenance}` },
   footer: {
     js: `/*
 MITNC-1.0 covers CaseLedger's original contributions. Upstream CaseLens code
@@ -55,6 +84,37 @@ ${notices}
   legalComments: 'inline',
   logLevel: 'info',
 }
+
+function verifyGreasyForkListing() {
+  const listing = readFileSync('docs/GREASYFORK.md', 'utf8')
+  const rawPrefix = `${homepage.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/`
+  assert.ok(listing.trim().length > 0, 'docs/GREASYFORK.md must not be empty')
+  assert.equal(
+    /\/releases\/(?:latest\/)?download\//i.test(listing),
+    false,
+    'docs/GREASYFORK.md must not contain alternate release download links',
+  )
+  for (const match of listing.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g)) {
+    const target = match[1] ?? ''
+    assert.ok(
+      target.startsWith('https://'),
+      `docs/GREASYFORK.md links and images must use absolute https:// URLs (found: ${target})`,
+    )
+    assert.equal(
+      /\.user\.js(?:$|[?#])/i.test(target),
+      false,
+      `docs/GREASYFORK.md must not link to alternate .user.js downloads (found: ${target})`,
+    )
+    if (target.startsWith(rawPrefix)) {
+      const localPath = target.slice(rawPrefix.length)
+      assert.ok(
+        existsSync(localPath),
+        `docs/GREASYFORK.md references missing repo asset: ${localPath}`,
+      )
+    }
+  }
+}
+
 if (process.argv.includes('--watch')) await (await context(options)).watch()
 else if (process.argv.includes('--check')) {
   const result = await build({ ...options, write: false })
@@ -87,5 +147,27 @@ else if (process.argv.includes('--check')) {
     assert.deepEqual(values(key), [])
   assert.deepEqual(values('@downloadURL'), [source])
   assert.deepEqual(values('@updateURL'), [source])
-  console.log('Reproducible userscript and metadata verified')
+  assert.ok(
+    Buffer.byteLength(file, 'utf8') < 2 * 1024 * 1024,
+    'Bundle exceeds Greasy Fork 2 MB limit',
+  )
+  const maxLine = file.split('\n').reduce((max, line) => Math.max(max, line.length), 0)
+  assert.ok(
+    maxLine <= 500,
+    `Unexpected long line (${maxLine} chars); bundle must remain unminified`,
+  )
+  for (const minifiedPath of [
+    'node_modules/preact/dist/',
+    'node_modules/preact/hooks/dist/',
+    'node_modules/preact/jsx-runtime/dist/',
+  ])
+    assert.equal(
+      file.includes(minifiedPath),
+      false,
+      `Bundled pre-minified dependency: ${minifiedPath}`,
+    )
+  for (const [name, ver] of Object.entries(metadata.dependencies))
+    assert.ok(file.includes(`${name} ${ver}`), `Missing provenance entry for ${name} ${ver}`)
+  verifyGreasyForkListing()
+  console.log('Reproducible userscript, metadata, and Greasy Fork compliance verified')
 } else await build(options)

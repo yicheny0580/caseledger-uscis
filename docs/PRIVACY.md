@@ -9,7 +9,7 @@ CaseLedger runs strictly inside your signed-in `my.uscis.gov` tab. It never send
 - **Links you click:**
   - Opening USCIS processing times navigates to `egov.uscis.gov/processing-times/` without a receipt or referrer.
   - Clicking **Track with USPS** opens `tools.usps.com` with only the validated tracking number and no referrer. No automatic carrier lookups occur, and Privacy mode hides external links.
-- **Script updates:** Your userscript manager may check GitHub Releases for newer versions of `caseledger.user.js`. CaseLedger itself never contacts GitHub or sends any case data there.
+- **Script updates:** Your userscript manager checks whichever source you installed from (GitHub Releases or Greasy Fork) for newer versions of `caseledger.user.js`. CaseLedger itself never contacts GitHub or Greasy Fork or sends any case data there.
 
 ## What is saved in your browser
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CaseLedger — Unofficial USCIS Case Tracker
 // @namespace    https://github.com/yicheny0580/caseledger-uscis
-// @version      2.0.7
+// @version      2.0.8
 // @description  See updates, notices and case history in your signed-in USCIS account.
 // @match        https://my.uscis.gov/account/*
 // @match        https://my.uscis.gov/account
@@ -13711,6 +13711,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function form(entry) {
     return entry.detail.last?.value.formType || entry.status.last?.value.formType;
   }
+  function safeForm(entry) {
+    const code = form(entry) ?? "";
+    return /^[A-Z]{1,2}-\d{2,4}[A-Z]{0,2}$/.test(code) ? code : void 0;
+  }
 
   // src/domain/dates.ts
   var dayMs = 864e5;
@@ -14691,53 +14695,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   }
 
-  // src/domain/report.ts
-  function safeForm(row) {
-    const code = form(row) ?? "";
-    return /^[A-Z]{1,2}-\d{2,4}[A-Z]{0,2}$/.test(code) ? code : void 0;
-  }
-  function report(rows, full) {
-    return rows.map((row, i2) => {
-      const detail2 = row.detail.last?.value;
-      const summary = {
-        case: i2 + 1,
-        form: safeForm(row),
-        filed: parseDate(filed(row))?.day,
-        actionRequired: detail2?.actionRequired,
-        closed: detail2?.closed,
-        notices: detail2?.notices?.length,
-        evidenceRequests: detail2?.evidenceRequests?.length,
-        documents: row.documents.last?.value.length,
-        unread: unread(row),
-        sources: sources.map((key) => ({
-          name: key,
-          lastSuccess: row[key].last?.at ? new Date(row[key].last.at).toISOString() : null,
-          available: !!row[key].last && !row[key].error
-        }))
-      };
-      return full ? {
-        ...summary,
-        record: {
-          receipt: row.receipt,
-          nickname: row.nickname,
-          group: row.group,
-          inquiry: row.inquiry,
-          archived: row.archived,
-          details: row.detail.last?.value,
-          status: row.status.last?.value,
-          documents: row.documents.last?.value,
-          history: row.journal,
-          initialOffice: initialOffice(row),
-          earlierStatuses: row.earlierStatuses,
-          omittedStatus: row.omittedStatus,
-          omittedDetail: row.omittedDetail,
-          events: eventObservations(row),
-          savedNotices: row.savedNotices
-        }
-      } : summary;
-    });
-  }
-
   // node_modules/preact/jsx-runtime/src/index.js
   var vnodeId2 = 0;
   function createVNode2(type2, props2, key, isStaticChildren, __source, __self) {
@@ -14813,7 +14770,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     github: "M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4 M9 18c-4.51 2-5-2-7-2",
     eye: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
     eyeOff: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49 M14.084 14.158a3 3 0 0 1-4.242-4.242 M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143 M2 2l20 20",
-    copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+    copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+    share: "M12 3v12 M8 7l4-4 4 4 M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"
   };
   function Icon({ name }) {
     return /* @__PURE__ */ createVNode2(
@@ -14863,6 +14821,337 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         ]
       }
     );
+  }
+
+  // src/ui/CaseDetails.tsx
+  var reasons = {
+    unavailable: ["Unavailable for this receipt", "No disponible para este recibo"],
+    restricted: ["Access denied for this account", "Sin acceso en esta cuenta"],
+    network: ["Connection or service error", "Error de conexión o servicio"],
+    busy: [
+      "Rate limited · wait before retrying",
+      "Demasiadas consultas · espere antes de reintentar"
+    ],
+    format: ["Unexpected response", "Respuesta inesperada"],
+    empty: ["No information returned", "No se recibió información"]
+  };
+  function Freshness({ row }) {
+    const { t, lang } = usePrefs();
+    const at = row.detail.last?.at;
+    if (at && sources.every((k) => !row[k].error && row[k].last?.at === at))
+      return /* @__PURE__ */ createVNode2("details", { class: "fresh", children: [
+        /* @__PURE__ */ createVNode2("summary", { children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: "check" }),
+          t("Checked", "Revisado"),
+          " ",
+          stamp(at, lang)
+        ] }),
+        /* @__PURE__ */ createVNode2(Sources, { row })
+      ] });
+    return /* @__PURE__ */ createVNode2(Sources, { row });
+  }
+  function Sources({ row }) {
+    const { lang, t } = usePrefs();
+    return /* @__PURE__ */ createVNode2("div", { class: "sources", children: sources.map((key, i2) => {
+      const s = row[key];
+      return /* @__PURE__ */ createVNode2("div", { class: s.error ? "fail" : "", children: [
+        /* @__PURE__ */ createVNode2("strong", { children: [t("Details", "Detalles"), t("Status", "Estado"), t("Documents", "Documentos")][i2] }),
+        s.error && /* @__PURE__ */ createVNode2("span", { children: t(...reasons[s.error]) }),
+        /* @__PURE__ */ createVNode2("span", { children: s.last ? (s.error ? t("Saved", "Guardado") : t("Checked", "Revisado")) + " " + stamp(s.last.at, lang) : t("No saved data", "Sin datos guardados") })
+      ] }, key);
+    }) });
+  }
+  function Delivery({ texts, notice: notice2 }) {
+    const { hide: hide2, t } = usePrefs();
+    if (hide2) return null;
+    const links = deliveryNumbers(texts, notice2?.trackingNumber, notice2?.carrier);
+    if (!links.length) return null;
+    return /* @__PURE__ */ createVNode2("div", { class: "delivery", children: [
+      links.map(({ id: id2, url }) => /* @__PURE__ */ createVNode2("div", { class: "line spread", children: [
+        /* @__PURE__ */ createVNode2("code", { children: id2 }),
+        /* @__PURE__ */ createVNode2("a", { href: url, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer", children: [
+          t("Track with USPS", "Rastrear con USPS"),
+          " ",
+          /* @__PURE__ */ createVNode2(Icon, { name: "external" })
+        ] })
+      ] }, id2)),
+      /* @__PURE__ */ createVNode2("small", { children: t(
+        "Opening the link shares the tracking number with USPS.",
+        "Al abrir el enlace se comparte el número de rastreo con USPS."
+      ) })
+    ] });
+  }
+  function Request({ r, viewNotice }) {
+    const { lang, t, hide: hide2 } = usePrefs();
+    const states = {
+      open: t("No response reported", "Sin respuesta registrada"),
+      recorded: t("Response recorded", "Respuesta registrada"),
+      conflict: t(
+        "Conflicting response data · verify with USCIS",
+        "Datos contradictorios · verifique con USCIS"
+      ),
+      expired: t("Marked expired", "Marcada como vencida"),
+      finalized: t("Marked finalized", "Marcada como finalizada"),
+      unknown: t("Response unknown", "Respuesta desconocida")
+    };
+    return /* @__PURE__ */ createVNode2("article", { class: "slab request-card", children: [
+      /* @__PURE__ */ createVNode2("span", { class: "glyph", children: /* @__PURE__ */ createVNode2(Icon, { name: "report" }) }),
+      /* @__PURE__ */ createVNode2("h4", { children: !hide2 && r.actionType ? r.actionType : t("Request for evidence", "Solicitud de evidencia") }),
+      /* @__PURE__ */ createVNode2("strong", { children: states[evidenceState(r)] }),
+      /* @__PURE__ */ createVNode2("p", { children: [
+        t("Issued", "Emitida"),
+        " ",
+        when(r.generationDate, lang),
+        " ·",
+        " ",
+        t("Reported deadline", "Fecha límite indicada"),
+        " ",
+        when(r.expirationDate, lang)
+      ] }),
+      r.responseCount != null && /* @__PURE__ */ createVNode2("p", { children: [
+        t("Responses recorded", "Respuestas registradas"),
+        " · ",
+        r.responseCount
+      ] }),
+      r.latestResponseDate && /* @__PURE__ */ createVNode2("p", { children: [
+        t("Latest response", "Última respuesta"),
+        " · ",
+        when(r.latestResponseDate, lang, true)
+      ] }),
+      r.finalized && /* @__PURE__ */ createVNode2("small", { children: [
+        t("Finalized", "Finalizada"),
+        " "
+      ] }),
+      viewNotice && /* @__PURE__ */ createVNode2("button", { type: "button", class: "text-link", onClick: viewNotice, children: [
+        /* @__PURE__ */ createVNode2(Icon, { name: "report" }),
+        t("View matching notice", "Ver aviso correspondiente")
+      ] }),
+      r.isExpired && /* @__PURE__ */ createVNode2("small", { children: t("Expired", "Vencida") })
+    ] });
+  }
+  function NoticeCard({
+    notice: n,
+    register
+  }) {
+    const { lang, t, hide: hide2 } = usePrefs();
+    const date2 = parseDate(n.appointmentDateTime);
+    function save() {
+      const data = calendar(n.appointmentDateTime, /* @__PURE__ */ new Date(), crypto.randomUUID());
+      if (data) download("appointment.ics", data, "text/calendar");
+    }
+    return /* @__PURE__ */ createVNode2("article", { ref: register, tabIndex: -1, class: "slab notice-card", children: [
+      /* @__PURE__ */ createVNode2("span", { class: "glyph", children: /* @__PURE__ */ createVNode2(Icon, { name: date2 ? "calendar" : "report" }) }),
+      /* @__PURE__ */ createVNode2("h4", { children: !hide2 && n.actionType ? n.actionType : t("Notice", "Aviso") }),
+      /* @__PURE__ */ createVNode2("p", { children: [
+        t("Issued", "Emitido"),
+        " ",
+        when(n.generationDate, lang)
+      ] }),
+      !hide2 && (n.noticeText || n.noticeTextSpanish) && /* @__PURE__ */ createVNode2("p", { children: lang === "es" && n.noticeTextSpanish || n.noticeText || n.noticeTextSpanish }),
+      /* @__PURE__ */ createVNode2(Delivery, { texts: [n.noticeText, n.noticeTextSpanish, n.actionType], notice: n }),
+      date2 && /* @__PURE__ */ createVNode2(Fragment, { children: [
+        /* @__PURE__ */ createVNode2("strong", { children: [
+          t("Appointment", "Cita"),
+          " · ",
+          when(n.appointmentDateTime, lang, true)
+        ] }),
+        /* @__PURE__ */ createVNode2("p", { children: !date2.timed ? t("Time not supplied", "Hora no indicada") : date2.zoned ? t("Shown in your local time zone", "En su zona horaria local") : t("Time zone not supplied", "Zona horaria no indicada") }),
+        /* @__PURE__ */ createVNode2("button", { type: "button", onClick: save, children: t("Save calendar reminder", "Guardar recordatorio") })
+      ] })
+    ] });
+  }
+  function Details({ row, now }) {
+    const { lang, t, hide: hide2 } = usePrefs();
+    const d = row.detail.last?.value;
+    const s = row.status.last?.value;
+    const status2 = (lang === "es" ? s?.statusTitleSpanish : void 0) || s?.statusTitle || s?.statusTitleSpanish;
+    const body = (lang === "es" ? s?.statusTextSpanish : void 0) || s?.statusText || s?.statusTextSpanish;
+    const noticeRefs = useRef(/* @__PURE__ */ new Map());
+    const snapshot = noticesOf(row);
+    const notices = snapshot?.value ?? [];
+    function goToNotice(notice2) {
+      const el = noticeRefs.current.get(notice2);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center" });
+    }
+    const filedAt = filed(row);
+    const filedAge = relativeDays(filedAt, lang, now);
+    const updatedAt = d?.updatedAtTimestamp ?? d?.updatedAt ?? s?.modifiedDate;
+    const updatedAge = relativeDays(updatedAt, lang, now);
+    const yes = (v) => v == null ? t("Unknown", "Desconocido") : v ? t("Yes", "Sí") : t("No", "No");
+    const { office, saved } = reportedOffice(row);
+    const facts = [
+      [t("Filed", "Presentado"), [when(filedAt, lang), filedAge].filter(Boolean).join(" · ")],
+      [
+        saved ? t("Last known office", "Última oficina conocida") : t("Reported jurisdiction", "Jurisdicción indicada"),
+        !hide2 && officeLabel(office) || "—"
+      ],
+      [t("Action required", "Requiere acción"), yes(d?.actionRequired)],
+      [t("Closed", "Cerrado"), yes(d?.closed)],
+      [
+        t("Record updated", "Registro actualizado"),
+        [when(updatedAt, lang, true), updatedAge].filter(Boolean).join(" · ")
+      ],
+      [t("Filing channel", "Canal de presentación"), !hide2 && d?.elisChannelType || "—"],
+      [
+        t("Premium processing", "Procesamiento prioritario"),
+        yes(d?.isPremiumProcessed ?? s?.isPremiumProcessed)
+      ],
+      [t("Premium refund", "Reembolso prioritario"), yes(s?.isPremiumRefunded)]
+    ];
+    return /* @__PURE__ */ createVNode2(Fragment, { children: [
+      s && !hide2 && /* @__PURE__ */ createVNode2("section", { class: "status", children: [
+        /* @__PURE__ */ createVNode2("span", { class: "kicker", children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: "layers" }),
+          t("USCIS status", "Estado de USCIS"),
+          " ",
+          s.currentActionCodeDate && ` · ${when(s.currentActionCodeDate, lang)}`
+        ] }),
+        /* @__PURE__ */ createVNode2("h3", { children: status2 }),
+        body && /* @__PURE__ */ createVNode2("p", { children: body }),
+        lang === "en" && s.statusTextSpanish && /* @__PURE__ */ createVNode2("details", { children: [
+          /* @__PURE__ */ createVNode2("summary", { children: "Español" }),
+          /* @__PURE__ */ createVNode2("p", { lang: "es", children: [
+            s.statusTitleSpanish,
+            " · ",
+            s.statusTextSpanish
+          ] })
+        ] }),
+        lang === "es" && s.statusText && /* @__PURE__ */ createVNode2("details", { children: [
+          /* @__PURE__ */ createVNode2("summary", { children: "English" }),
+          /* @__PURE__ */ createVNode2("p", { lang: "en", children: [
+            s.statusTitle,
+            " · ",
+            s.statusText
+          ] })
+        ] }),
+        /* @__PURE__ */ createVNode2(Delivery, { texts: [s.statusText, s.statusTextSpanish] })
+      ] }),
+      hide2 && /* @__PURE__ */ createVNode2("p", { children: t(
+        "Free text and identifiers are hidden.",
+        "El texto libre y los identificadores están ocultos."
+      ) }),
+      d?.actionRequired === true && /* @__PURE__ */ createVNode2("p", { class: "callout", children: t(
+        "USCIS reports action required. Check your official notices.",
+        "USCIS indica que se requiere acción. Revise los avisos oficiales."
+      ) }),
+      !!(notices.length || d?.evidenceRequests?.length) && /* @__PURE__ */ createVNode2("section", { children: [
+        /* @__PURE__ */ createVNode2("h3", { children: t("Notices & evidence", "Avisos y evidencia") }),
+        /* @__PURE__ */ createVNode2("p", { children: t(
+          "Verify dates, time and instructions on the official notice.",
+          "Verifique las fechas, la hora y las instrucciones en el aviso oficial."
+        ) }),
+        snapshot && !d?.notices && /* @__PURE__ */ createVNode2("p", { class: "callout", children: [
+          t("Notice list unavailable. Saved", "Avisos no disponibles. Guardados"),
+          " ",
+          stamp(snapshot.at, lang)
+        ] }),
+        /* @__PURE__ */ createVNode2("div", { class: "notice-grid", children: [
+          d?.evidenceRequests?.map((r) => {
+            const match = matchingNotice(r, notices);
+            return /* @__PURE__ */ createVNode2(Request, { r, viewNotice: match ? () => goToNotice(match) : void 0 });
+          }),
+          notices.map((n) => /* @__PURE__ */ createVNode2(
+            NoticeCard,
+            {
+              notice: n,
+              register: (el) => {
+                if (el) noticeRefs.current.set(n, el);
+                else noticeRefs.current.delete(n);
+              }
+            }
+          ))
+        ] })
+      ] }),
+      /* @__PURE__ */ createVNode2("section", { children: [
+        /* @__PURE__ */ createVNode2("h3", { children: t("Case facts", "Datos del caso") }),
+        /* @__PURE__ */ createVNode2("dl", { class: "facts", children: facts.map(([key, value]) => /* @__PURE__ */ createVNode2("div", { children: [
+          /* @__PURE__ */ createVNode2("dt", { children: key }),
+          /* @__PURE__ */ createVNode2("dd", { children: value })
+        ] }, key)) }),
+        /* @__PURE__ */ createVNode2("p", { children: t(
+          "A record update alone does not identify a decision.",
+          "Una actualización por sí sola no indica una decisión."
+        ) }),
+        /* @__PURE__ */ createVNode2(
+          "a",
+          {
+            href: "https://egov.uscis.gov/processing-times/",
+            referrerPolicy: "no-referrer",
+            target: "_blank",
+            rel: "noopener noreferrer",
+            children: [
+              t("Check USCIS processing times", "Consultar los tiempos de USCIS"),
+              " ↗"
+            ]
+          }
+        ),
+        row.inquiry && /* @__PURE__ */ createVNode2("p", { children: [
+          t("Inquiry reminder", "Recordatorio de consulta"),
+          " · ",
+          when(row.inquiry, lang)
+        ] })
+      ] })
+    ] });
+  }
+
+  // src/ui/Documents.tsx
+  function DocumentInfo({ doc, version: version2 }) {
+    const { lang, t, hide: hide2 } = usePrefs();
+    return /* @__PURE__ */ createVNode2("div", { class: "doc-info", children: [
+      version2 && /* @__PURE__ */ createVNode2("span", { class: "kicker", children: version2 }),
+      /* @__PURE__ */ createVNode2("h4", { children: !hide2 && doc.type ? doc.type : t("Document", "Documento") }),
+      /* @__PURE__ */ createVNode2("p", { children: [
+        !hide2 && doc.sourceType && /* @__PURE__ */ createVNode2(Fragment, { children: [
+          doc.sourceType,
+          " · "
+        ] }),
+        when(doc.createDate, lang, true)
+      ] }),
+      !hide2 && doc.fileName && /* @__PURE__ */ createVNode2("code", { children: doc.fileName }),
+      !hide2 && doc.contentId && /* @__PURE__ */ createVNode2("details", { children: [
+        /* @__PURE__ */ createVNode2("summary", { children: t("Content ID", "ID de contenido") }),
+        /* @__PURE__ */ createVNode2("code", { children: doc.contentId })
+      ] })
+    ] });
+  }
+  function Documents({ row }) {
+    const { lang, t } = usePrefs();
+    const docs = row.documents.last?.value;
+    const revisions = row.journal.flatMap(
+      (batch) => batch.changes.flatMap(
+        (change) => change.document ? [{ ...change.document, at: batch.at }] : []
+      )
+    );
+    return /* @__PURE__ */ createVNode2("section", { class: "documents", children: [
+      /* @__PURE__ */ createVNode2("h3", { children: [
+        t("On file", "En el registro"),
+        " ",
+        docs && /* @__PURE__ */ createVNode2("span", { class: "count", children: docs.length })
+      ] }),
+      !docs ? /* @__PURE__ */ createVNode2("p", { children: t("Document list unavailable.", "Lista de documentos no disponible.") }) : !docs.length ? /* @__PURE__ */ createVNode2("p", { children: t("USCIS returned an empty document list.", "USCIS devolvió una lista vacía.") }) : /* @__PURE__ */ createVNode2("div", { class: "doc-list", children: docs.map((doc) => /* @__PURE__ */ createVNode2("article", { class: "doc-row", children: [
+        /* @__PURE__ */ createVNode2("span", { class: "glyph", children: /* @__PURE__ */ createVNode2(Icon, { name: "report" }) }),
+        /* @__PURE__ */ createVNode2(DocumentInfo, { doc })
+      ] })) }),
+      /* @__PURE__ */ createVNode2("section", { children: [
+        /* @__PURE__ */ createVNode2("h3", { children: t("Version history", "Historial de versiones") }),
+        revisions.some((r) => !r.current) && /* @__PURE__ */ createVNode2("p", { children: t(
+          "A missing entry alone does not confirm deletion.",
+          "La ausencia de un documento no confirma su eliminación."
+        ) }),
+        revisions.length === 0 && /* @__PURE__ */ createVNode2("p", { children: t("No changes recorded yet.", "Aún no hay cambios registrados.") }),
+        revisions.map(({ previous, current, at }) => /* @__PURE__ */ createVNode2("article", { class: "revision slab", children: [
+          /* @__PURE__ */ createVNode2("div", { class: "line spread", children: [
+            /* @__PURE__ */ createVNode2("strong", { children: !current ? t("No longer listed", "Ya no figura") : !previous ? t("Added", "Agregado") : previous.contentId && current.contentId && previous.contentId !== current.contentId ? t("Content ID changed", "Cambió el ID de contenido") : t("Metadata changed", "Cambiaron los datos") }),
+            /* @__PURE__ */ createVNode2("small", { children: stamp(at, lang) })
+          ] }),
+          /* @__PURE__ */ createVNode2("div", { class: "versions", children: [
+            previous && /* @__PURE__ */ createVNode2(DocumentInfo, { doc: previous, version: t("Previous", "Anterior") }),
+            current && /* @__PURE__ */ createVNode2(DocumentInfo, { doc: current, version: t("At this check", "En esta consulta") })
+          ] })
+        ] }))
+      ] })
+    ] });
   }
 
   // src/ui/Receipt.tsx
@@ -14916,81 +15205,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         }
       ),
       /* @__PURE__ */ createVNode2(OfficeBadge, { number: number3, full })
-    ] });
-  }
-  function ReceiptText({ text: text2, literal }) {
-    const { rows, hide: hide2 } = useContext(OfficeContext);
-    if (!text2 || hide2) return null;
-    const parts = text2.split(/(?<![a-z0-9])([a-z]{3}[-\s]?[\d*](?:-?\d){9})(?![a-z0-9])/gi);
-    if (parts.length === 1) return text2;
-    const tracked = (part, i2) => i2 % 2 === 1 && rows.has(receiptNumber(part) ?? "");
-    if (literal)
-      return /* @__PURE__ */ createVNode2(Fragment, { children: [
-        text2,
-        [...new Set(parts.filter(tracked))].map((n) => /* @__PURE__ */ createVNode2(Fragment, { children: [
-          " ",
-          /* @__PURE__ */ createVNode2(OfficeBadge, { number: n })
-        ] }))
-      ] });
-    return /* @__PURE__ */ createVNode2(Fragment, { children: parts.map((part, i2) => tracked(part, i2) ? /* @__PURE__ */ createVNode2(Receipt, { number: part }) : part) });
-  }
-
-  // src/ui/Documents.tsx
-  function DocumentInfo({ doc, version: version2 }) {
-    const { lang, t, hide: hide2 } = usePrefs();
-    return /* @__PURE__ */ createVNode2("div", { class: "doc-info", children: [
-      version2 && /* @__PURE__ */ createVNode2("span", { class: "kicker", children: version2 }),
-      /* @__PURE__ */ createVNode2("h4", { children: !hide2 && doc.type ? /* @__PURE__ */ createVNode2(ReceiptText, { text: doc.type }) : t("Document", "Documento") }),
-      /* @__PURE__ */ createVNode2("p", { children: [
-        !hide2 && doc.sourceType && /* @__PURE__ */ createVNode2(Fragment, { children: [
-          doc.sourceType,
-          " · "
-        ] }),
-        when(doc.createDate, lang, true)
-      ] }),
-      !hide2 && doc.fileName && /* @__PURE__ */ createVNode2("code", { children: /* @__PURE__ */ createVNode2(ReceiptText, { text: doc.fileName, literal: true }) }),
-      !hide2 && doc.contentId && /* @__PURE__ */ createVNode2("details", { children: [
-        /* @__PURE__ */ createVNode2("summary", { children: t("Content ID", "ID de contenido") }),
-        /* @__PURE__ */ createVNode2("code", { children: /* @__PURE__ */ createVNode2(ReceiptText, { text: doc.contentId, literal: true }) })
-      ] })
-    ] });
-  }
-  function Documents({ row }) {
-    const { lang, t } = usePrefs();
-    const docs = row.documents.last?.value;
-    const revisions = row.journal.flatMap(
-      (batch) => batch.changes.flatMap(
-        (change) => change.document ? [{ ...change.document, at: batch.at }] : []
-      )
-    );
-    return /* @__PURE__ */ createVNode2("section", { class: "documents", children: [
-      /* @__PURE__ */ createVNode2("h3", { children: [
-        t("On file", "En el registro"),
-        " ",
-        docs && /* @__PURE__ */ createVNode2("span", { class: "count", children: docs.length })
-      ] }),
-      !docs ? /* @__PURE__ */ createVNode2("p", { children: t("Document list unavailable.", "Lista de documentos no disponible.") }) : !docs.length ? /* @__PURE__ */ createVNode2("p", { children: t("USCIS returned an empty document list.", "USCIS devolvió una lista vacía.") }) : /* @__PURE__ */ createVNode2("div", { class: "doc-list", children: docs.map((doc) => /* @__PURE__ */ createVNode2("article", { class: "doc-row", children: [
-        /* @__PURE__ */ createVNode2("span", { class: "glyph", children: /* @__PURE__ */ createVNode2(Icon, { name: "report" }) }),
-        /* @__PURE__ */ createVNode2(DocumentInfo, { doc })
-      ] })) }),
-      /* @__PURE__ */ createVNode2("section", { children: [
-        /* @__PURE__ */ createVNode2("h3", { children: t("Version history", "Historial de versiones") }),
-        revisions.some((r) => !r.current) && /* @__PURE__ */ createVNode2("p", { children: t(
-          "A missing entry alone does not confirm deletion.",
-          "La ausencia de un documento no confirma su eliminación."
-        ) }),
-        revisions.length === 0 && /* @__PURE__ */ createVNode2("p", { children: t("No changes recorded yet.", "Aún no hay cambios registrados.") }),
-        revisions.map(({ previous, current, at }) => /* @__PURE__ */ createVNode2("article", { class: "revision slab", children: [
-          /* @__PURE__ */ createVNode2("div", { class: "line spread", children: [
-            /* @__PURE__ */ createVNode2("strong", { children: !current ? t("No longer listed", "Ya no figura") : !previous ? t("Added", "Agregado") : previous.contentId && current.contentId && previous.contentId !== current.contentId ? t("Content ID changed", "Cambió el ID de contenido") : t("Metadata changed", "Cambiaron los datos") }),
-            /* @__PURE__ */ createVNode2("small", { children: stamp(at, lang) })
-          ] }),
-          /* @__PURE__ */ createVNode2("div", { class: "versions", children: [
-            previous && /* @__PURE__ */ createVNode2(DocumentInfo, { doc: previous, version: t("Previous", "Anterior") }),
-            current && /* @__PURE__ */ createVNode2(DocumentInfo, { doc: current, version: t("At this check", "En esta consulta") })
-          ] })
-        ] }))
-      ] })
     ] });
   }
 
@@ -15588,8 +15802,303 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     WL: "I-698 appeal filed"
   };
 
-  // src/domain/timeline.ts
+  // src/domain/share.ts
+  var shareZones = [
+    { id: "UTC", label: ["UTC", "UTC"] },
+    { id: "America/New_York", label: ["US Eastern", "EE. UU. Este"] },
+    { id: "America/Chicago", label: ["US Central", "EE. UU. Centro"] },
+    { id: "America/Denver", label: ["US Mountain", "EE. UU. Montaña"] },
+    { id: "America/Los_Angeles", label: ["US Pacific", "EE. UU. Pacífico"] }
+  ];
+  var receiptPattern = /(?<![A-Za-z0-9])[A-Za-z]{3}[-\s]?[\d*](?:-?\d){9}(?![A-Za-z0-9])/g;
+  var trackingPattern = /(?<![A-Za-z0-9])(?:[A-Za-z]{2}\d{9}US|420(?:\s?\d){23,31}|9(?:\s?\d){19,25})(?![A-Za-z0-9])/gi;
+  function scrub(value) {
+    if (!value) return void 0;
+    const cleaned = value.replace(receiptPattern, "[redacted]").replace(trackingPattern, "[redacted]").replace(/\s+/g, " ").trim();
+    return cleaned || void 0;
+  }
+  function zonedParts(date2, zone) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "short"
+    }).formatToParts(date2);
+    const get = (type2) => parts.find((part) => part.type === type2)?.value ?? "";
+    const hour = get("hour") === "24" ? "00" : get("hour");
+    const day = `${get("year")}-${get("month")}-${get("day")}`;
+    const tz = zone === "UTC" ? "UTC" : get("timeZoneName") || zone;
+    return { day, stamp: `${day} ${hour}:${get("minute")} ${tz}` };
+  }
+  function formatValue(value, zone) {
+    const parsed = parseDate(value);
+    if (!parsed) return void 0;
+    if (parsed.timed && parsed.zoned) {
+      const { day, stamp: stamp2 } = zonedParts(parsed.date, zone);
+      return { day, stamp: stamp2, sortAt: parsed.date.getTime(), timed: true };
+    }
+    return {
+      day: parsed.day,
+      stamp: parsed.day,
+      sortAt: Date.parse(`${parsed.day}T00:00:00Z`),
+      timed: false
+    };
+  }
   function bestDate(...values) {
+    return values.find((value) => parseDate(value));
+  }
+  function dayOffset(day, filedDay, lang) {
+    if (!day || !filedDay) return void 0;
+    const delta = Math.round((Date.parse(day) - Date.parse(filedDay)) / 864e5);
+    if (delta < 0) return void 0;
+    if (delta === 0) return lang === "es" ? "Día 0" : "Day 0";
+    return `+${delta}d`;
+  }
+  function shareTimeline(entry, { lang, zone, now = /* @__PURE__ */ new Date() }) {
+    const t = language(lang);
+    const d = entry.detail.last?.value;
+    const s = entry.status.last?.value;
+    const formCode = safeForm(entry);
+    const channel = scrub(d?.elisChannelType);
+    const premium = d?.isPremiumProcessed ?? s?.isPremiumProcessed;
+    const filedRaw = filed(entry);
+    const filedDay = formatValue(filedRaw, zone)?.day;
+    const todayDay = zonedParts(now, zone).day;
+    const elapsed = filedDay ? Math.round((Date.parse(todayDay) - Date.parse(filedDay)) / 864e5) : void 0;
+    const { office, saved } = reportedOffice(entry);
+    const officeText = scrub(officeLabel(office));
+    const currentTitle = scrub(
+      lang === "es" && s?.statusTitleSpanish || s?.statusTitle || s?.statusTitleSpanish
+    );
+    const currentStatusDay = formatValue(s?.currentActionCodeDate, zone)?.day;
+    const latestUpdateRaw = bestDate(d?.updatedAtTimestamp, d?.updatedAt, s?.modifiedDate);
+    const latestUpdate = formatValue(latestUpdateRaw, zone);
+    const header = [
+      [
+        formCode ? `${t("Form", "Formulario")} ${formCode}` : t("USCIS Case", "Caso USCIS"),
+        channel,
+        premium === true ? t("Premium processing", "Procesamiento prioritario") : void 0
+      ].filter(Boolean).join(" · ")
+    ];
+    if (filedDay) {
+      const age = elapsed == null || elapsed < 0 ? void 0 : elapsed === 0 ? t("today", "hoy") : elapsed === 1 ? t("1 day", "1 día") : `${elapsed} ${t("days", "días")}`;
+      header.push(`${t("Filed", "Presentado")}: ${filedDay}${age ? ` (${age})` : ""}`);
+    }
+    if (officeText) {
+      header.push(
+        `${saved ? t("Last known office", "Última oficina conocida") : t("Current office", "Oficina actual")}: ${officeText}`
+      );
+    }
+    if (currentTitle) {
+      header.push(
+        `${t("Current status", "Estado actual")}: ${currentTitle}${currentStatusDay ? ` (${currentStatusDay})` : ""}`
+      );
+    }
+    if (latestUpdate) {
+      header.push(`${t("Last API update", "Última actualización API")}: ${latestUpdate.stamp}`);
+    }
+    const items = [];
+    const coveredStamps = /* @__PURE__ */ new Set();
+    const coveredDays = /* @__PURE__ */ new Set();
+    if (filedDay) {
+      coveredDays.add(filedDay);
+      items.push({
+        sortAt: Date.parse(`${filedDay}T00:00:00Z`),
+        order: 0,
+        day: filedDay,
+        stamp: filedDay,
+        text: channel ? `${t("Case filed", "Caso presentado")} (${channel})` : t("Case filed", "Caso presentado")
+      });
+    }
+    const statusTitlesByCode = /* @__PURE__ */ new Map();
+    const seenStatuses = /* @__PURE__ */ new Set();
+    function addStatus(record) {
+      const title = scrub(
+        lang === "es" && record.statusTitleSpanish || record.statusTitle || record.statusTitleSpanish
+      );
+      const code = scrub(record.actionCode);
+      if (code && title) {
+        const set = statusTitlesByCode.get(code) ?? /* @__PURE__ */ new Set();
+        set.add(title);
+        statusTitlesByCode.set(code, set);
+      }
+      if (!title && !code) return;
+      const formatted = formatValue(record.date, zone);
+      const key = JSON.stringify([formatted?.day ?? "", code ?? "", title ?? ""]);
+      if (seenStatuses.has(key)) return;
+      seenStatuses.add(key);
+      if (formatted) {
+        coveredStamps.add(formatted.stamp);
+        coveredDays.add(formatted.day);
+      }
+      const label3 = title ? `${t("Status", "Estado")}: ${title}${code ? ` [${code}]` : ""}` : `${t("Status", "Estado")} [${code}]`;
+      items.push({
+        sortAt: formatted?.sortAt ?? Number.POSITIVE_INFINITY,
+        order: 1,
+        day: formatted?.day,
+        stamp: formatted?.stamp,
+        text: label3
+      });
+    }
+    if (s) {
+      const current = currentStatus(s);
+      if (current) addStatus(current);
+      for (const row of s.historicalCaseStatuses ?? []) addStatus(row);
+      for (const row of entry.earlierStatuses ?? []) addStatus(row);
+    }
+    for (const n of noticesOf(entry)?.value ?? []) {
+      const issued = formatValue(n.generationDate, zone);
+      const apptDay = formatValue(n.appointmentDateTime, zone)?.day;
+      const primary = issued ?? (apptDay ? formatValue(apptDay, zone) : void 0);
+      if (!primary) continue;
+      const category = scrub(n.actionType) ?? t("Notice", "Aviso");
+      const apptNote = apptDay ? ` (${t("Appointment date", "Fecha de cita")}: ${apptDay})` : "";
+      items.push({
+        sortAt: primary.sortAt,
+        order: 2,
+        day: primary.day,
+        stamp: primary.day,
+        text: `${t("Notice", "Aviso")}: ${category}${apptNote}`
+      });
+    }
+    for (const r of d?.evidenceRequests ?? entry.omittedDetail?.evidenceRequests ?? []) {
+      const issued = formatValue(r.generationDate, zone);
+      const deadline = formatValue(r.expirationDate, zone)?.day;
+      const primary = issued ?? (deadline ? formatValue(deadline, zone) : void 0);
+      if (primary) {
+        const category = scrub(r.actionType) ?? t("Evidence request", "Solicitud de evidencia");
+        const deadlineNote = deadline ? ` (${t("Deadline", "Fecha límite")}: ${deadline})` : "";
+        items.push({
+          sortAt: primary.sortAt,
+          order: 3,
+          day: primary.day,
+          stamp: primary.day,
+          text: `${category}${deadlineNote}`
+        });
+      }
+      const response = formatValue(r.latestResponseDate, zone);
+      if (response) {
+        items.push({
+          sortAt: response.sortAt,
+          order: 3,
+          day: response.day,
+          stamp: response.stamp,
+          text: t("Evidence response recorded", "Respuesta de evidencia registrada")
+        });
+      }
+    }
+    for (const { event: e } of eventObservations(entry)) {
+      const code = scrub(e.eventCode);
+      const supplied = scrub(e.eventDescription);
+      const titles = code ? statusTitlesByCode.get(code) : void 0;
+      const matchedStatus = titles?.size === 1 ? titles.values().next().value : void 0;
+      const dict = code && Object.hasOwn(meanings, code) ? meanings[code] : void 0;
+      const desc = supplied ?? matchedStatus ?? dict;
+      if (!code && !desc) continue;
+      const occurred = formatValue(bestDate(e.eventTimestamp, e.eventDateTime), zone);
+      const latest = formatValue(
+        bestDate(e.updatedAtTimestamp, e.updatedAt, e.createdAtTimestamp, e.createdAt),
+        zone
+      );
+      const primary = occurred ?? latest;
+      if (primary) {
+        coveredStamps.add(primary.stamp);
+        coveredDays.add(primary.day);
+      }
+      if (latest) {
+        coveredStamps.add(latest.stamp);
+        coveredDays.add(latest.day);
+      }
+      const evOffice = scrub(officeLabel(e));
+      let text2 = code ? desc ? `${t("API event", "Evento API")} [${code}]: ${desc}` : `${t("API event", "Evento API")} [${code}]` : `${t("API event", "Evento API")}: ${desc}`;
+      if (evOffice) text2 += ` · ${evOffice}`;
+      if (occurred && latest && latest.stamp !== occurred.stamp && latest.sortAt > occurred.sortAt) {
+        text2 += ` (${t("updated", "actualizado")} ${latest.stamp})`;
+      }
+      items.push({
+        sortAt: primary?.sortAt ?? Number.POSITIVE_INFINITY,
+        order: 4,
+        day: primary?.day,
+        stamp: primary?.stamp,
+        text: text2
+      });
+    }
+    const updateCandidates = [];
+    for (const batch of entry.journal) {
+      const { day } = zonedParts(new Date(batch.at), zone);
+      const daySort = Date.parse(`${day}T00:00:00Z`);
+      for (const change of batch.changes) {
+        if (change.kind === "office") {
+          const before = scrub(change.before);
+          const after = scrub(change.after);
+          const move = [before, after].filter(Boolean).join(" → ");
+          if (move) {
+            items.push({
+              sortAt: daySort,
+              order: 5,
+              day,
+              stamp: day,
+              text: `${t("Reported office changed", "Cambio de oficina indicada")}: ${move}`
+            });
+          }
+        } else if (change.kind === "updated") {
+          if (change.before) updateCandidates.push(change.before);
+          if (change.after) updateCandidates.push(change.after);
+        } else if (change.kind === "indicator") {
+          const acked = change.fields?.find(
+            (f) => f.key === "ackedByAdjudicatorAndCms" && f.after === "true"
+          );
+          if (acked) {
+            items.push({
+              sortAt: daySort,
+              order: 5,
+              day,
+              stamp: day,
+              text: t(
+                "API flag: Adjudicator & CMS acknowledged",
+                "Indicador API: Acuse del adjudicador y CMS"
+              )
+            });
+          }
+        }
+      }
+    }
+    if (latestUpdateRaw) updateCandidates.push(latestUpdateRaw);
+    const seenUpdates = /* @__PURE__ */ new Set();
+    for (const raw of updateCandidates) {
+      const formatted = formatValue(raw, zone);
+      if (!formatted) continue;
+      if (seenUpdates.has(formatted.stamp)) continue;
+      if (formatted.timed ? coveredStamps.has(formatted.stamp) : coveredDays.has(formatted.day))
+        continue;
+      seenUpdates.add(formatted.stamp);
+      items.push({
+        sortAt: formatted.sortAt,
+        order: 6,
+        day: formatted.day,
+        stamp: formatted.stamp,
+        text: t(
+          "API record updated (no status change)",
+          "Registro API actualizado (sin cambio de estado)"
+        )
+      });
+    }
+    items.sort((a, b) => a.sortAt - b.sortAt || a.order - b.order);
+    if (!items.length) return header.join("\n");
+    const lines = items.map((item) => {
+      const offset = dayOffset(item.day, filedDay, lang);
+      const whenPart = item.stamp ?? t("Date unknown", "Fecha desconocida");
+      return `- ${whenPart}${offset ? ` (${offset})` : ""} — ${item.text}`;
+    });
+    return [...header, "", t("Timeline", "Cronología"), ...lines].join("\n");
+  }
+
+  // src/domain/timeline.ts
+  function bestDate2(...values) {
     return values.find((value) => parseDate(value)) || values.find(Boolean);
   }
   function eventTimes(dates) {
@@ -15643,9 +16152,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const known2 = titles?.size === 1 ? titles.values().next().value : void 0;
       const definition = Object.hasOwn(meanings, code) ? meanings[code] : null;
       const dates = {
-        date: bestDate(e.eventTimestamp, e.eventDateTime),
-        recorded: bestDate(e.createdAtTimestamp, e.createdAt),
-        updated: bestDate(e.updatedAtTimestamp, e.updatedAt)
+        date: bestDate2(e.eventTimestamp, e.eventDateTime),
+        recorded: bestDate2(e.createdAtTimestamp, e.createdAt),
+        updated: bestDate2(e.updatedAtTimestamp, e.updatedAt)
       };
       rows.push({
         kind: "event",
@@ -15661,7 +16170,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         fields: fieldsOf(void 0, e)
       });
     }
-    const filing = bestDate(d?.submissionTimestamp, d?.submissionDate, s?.submittedDate);
+    const filing = bestDate2(d?.submissionTimestamp, d?.submissionDate, s?.submittedDate);
     if (filing)
       rows.push({
         kind: "record",
@@ -15677,7 +16186,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         ]),
         code: d?.formType || s?.formType
       });
-    const updated = bestDate(d?.updatedAtTimestamp, d?.updatedAt);
+    const updated = bestDate2(d?.updatedAtTimestamp, d?.updatedAt);
     if (updated)
       rows.push({
         kind: "record",
@@ -15844,13 +16353,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         item.unread && /* @__PURE__ */ createVNode2("span", { class: "badge", children: t("New", "Nuevo") })
       ] }),
       /* @__PURE__ */ createVNode2("h4", { children: [
-        hide2 ? item.title : /* @__PURE__ */ createVNode2(ReceiptText, { text: item.title, literal: item.kind === "document" }),
+        item.title,
         !hide2 && item.code && /* @__PURE__ */ createVNode2(Fragment, { children: [
           " ",
           /* @__PURE__ */ createVNode2("code", { children: item.code })
         ] })
       ] }),
-      !hide2 && item.description && /* @__PURE__ */ createVNode2("p", { class: "timeline-value", children: /* @__PURE__ */ createVNode2(ReceiptText, { text: item.description, literal: !!item.change?.document }) }),
+      !hide2 && item.description && /* @__PURE__ */ createVNode2("p", { class: "timeline-value", children: item.description }),
       !hide2 && item.office && /* @__PURE__ */ createVNode2("p", { children: [
         t("Reported office", "Oficina indicada"),
         " · ",
@@ -15877,7 +16386,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           fields.map((f) => /* @__PURE__ */ createVNode2("div", { children: [
             /* @__PURE__ */ createVNode2("dt", { children: label(f.key, lang) }),
             /* @__PURE__ */ createVNode2("dd", { children: [
-              /* @__PURE__ */ createVNode2(ReceiptText, { text: fieldText(f, lang), literal: f.key === "fileName" }),
+              fieldText(f, lang),
               observed && f.before != null && f.after == null && /* @__PURE__ */ createVNode2("span", { class: "muted", children: [
                 " · ",
                 t("No longer listed", "Ya no figura")
@@ -15888,10 +16397,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       ] })
     ] });
   }
-  function Timeline({ row }) {
+  function Timeline({ row, now }) {
     const { t, lang, hide: hide2 } = usePrefs();
     const [filter, setFilter] = useState("all");
+    const [sharing, setSharing] = useState(false);
+    const [zone, setZone] = useState("UTC");
     const items = useMemo(() => timeline(row, lang), [row, lang]);
+    const shared = useMemo(
+      () => sharing && !hide2 ? shareTimeline(row, { lang, zone, now }) : "",
+      [sharing, hide2, row, lang, zone, now]
+    );
     const changes = items.filter((item) => item.change);
     const filters = [
       { key: "all", name: t("All", "Todos"), rows: items },
@@ -15912,20 +16427,59 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return /* @__PURE__ */ createVNode2("section", { class: "history", children: [
       /* @__PURE__ */ createVNode2("div", { class: "line spread", children: [
         /* @__PURE__ */ createVNode2("h3", { children: t("Case timeline", "Cronología del caso") }),
-        !hide2 && /* @__PURE__ */ createVNode2("div", { class: "filters timeline-filters", children: filters.map((f) => /* @__PURE__ */ createVNode2(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": f === current,
-            onClick: () => setFilter(f.key),
-            children: [
-              f.name,
-              " ",
-              /* @__PURE__ */ createVNode2("span", { children: f.rows.length })
-            ]
-          },
-          f.key
-        )) })
+        !hide2 && /* @__PURE__ */ createVNode2("div", { class: "line timeline-actions", children: [
+          /* @__PURE__ */ createVNode2(
+            "button",
+            {
+              type: "button",
+              class: "subtle share-toggle",
+              "aria-expanded": sharing,
+              "aria-pressed": sharing,
+              onClick: () => setSharing((v) => !v),
+              children: [
+                /* @__PURE__ */ createVNode2(Icon, { name: "share" }),
+                t("Share timeline", "Compartir cronología")
+              ]
+            }
+          ),
+          /* @__PURE__ */ createVNode2("div", { class: "filters timeline-filters", children: filters.map((f) => /* @__PURE__ */ createVNode2(
+            "button",
+            {
+              type: "button",
+              "aria-pressed": f === current,
+              onClick: () => setFilter(f.key),
+              children: [
+                f.name,
+                " ",
+                /* @__PURE__ */ createVNode2("span", { children: f.rows.length })
+              ]
+            },
+            f.key
+          )) })
+        ] })
+      ] }),
+      sharing && !hide2 && /* @__PURE__ */ createVNode2("div", { class: "slab share-box", children: [
+        /* @__PURE__ */ createVNode2("div", { class: "line spread share-bar", children: [
+          /* @__PURE__ */ createVNode2("label", { class: "share-zone", children: [
+            /* @__PURE__ */ createVNode2("span", { children: t("Time zone", "Zona horaria") }),
+            /* @__PURE__ */ createVNode2("select", { value: zone, onChange: (e) => setZone(e.currentTarget.value), children: shareZones.map((z) => /* @__PURE__ */ createVNode2("option", { value: z.id, children: t(z.label[0], z.label[1]) }, z.id)) })
+          ] }),
+          /* @__PURE__ */ createVNode2(
+            CopyButton,
+            {
+              value: shared,
+              label: t("Copy timeline", "Copiar cronología"),
+              copiedLabel: t("Copied", "Copiado"),
+              text: t("Copy", "Copiar"),
+              class: "primary share-copy"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ createVNode2("pre", { class: "share-preview", children: shared }),
+        /* @__PURE__ */ createVNode2("small", { children: t(
+          "Receipt numbers, names, filenames, free text, and internal IDs are omitted.",
+          "Se omiten números de recibo, nombres, archivos, texto libre e identificadores internos."
+        ) })
       ] }),
       /* @__PURE__ */ createVNode2("p", { class: "timeline-help", children: hide2 ? t(
         "Privacy mode shows only change labels and check times.",
@@ -15951,282 +16505,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
 
   // src/ui/Case.tsx
-  var reasons = {
-    unavailable: ["Unavailable for this receipt", "No disponible para este recibo"],
-    restricted: ["Access denied for this account", "Sin acceso en esta cuenta"],
-    network: ["Connection or service error", "Error de conexión o servicio"],
-    busy: [
-      "Rate limited · wait before retrying",
-      "Demasiadas consultas · espere antes de reintentar"
-    ],
-    format: ["Unexpected response", "Respuesta inesperada"],
-    empty: ["No information returned", "No se recibió información"]
-  };
-  function Freshness({ row }) {
-    const { t, lang } = usePrefs();
-    const at = row.detail.last?.at;
-    if (at && sources.every((k) => !row[k].error && row[k].last?.at === at))
-      return /* @__PURE__ */ createVNode2("details", { class: "fresh", children: [
-        /* @__PURE__ */ createVNode2("summary", { children: [
-          /* @__PURE__ */ createVNode2(Icon, { name: "check" }),
-          t("Checked", "Revisado"),
-          " ",
-          stamp(at, lang)
-        ] }),
-        /* @__PURE__ */ createVNode2(Sources, { row })
-      ] });
-    return /* @__PURE__ */ createVNode2(Sources, { row });
-  }
-  function Sources({ row }) {
-    const { lang, t } = usePrefs();
-    return /* @__PURE__ */ createVNode2("div", { class: "sources", children: sources.map((key, i2) => {
-      const s = row[key];
-      return /* @__PURE__ */ createVNode2("div", { class: s.error ? "fail" : "", children: [
-        /* @__PURE__ */ createVNode2("strong", { children: [t("Details", "Detalles"), t("Status", "Estado"), t("Documents", "Documentos")][i2] }),
-        s.error && /* @__PURE__ */ createVNode2("span", { children: t(...reasons[s.error]) }),
-        /* @__PURE__ */ createVNode2("span", { children: s.last ? (s.error ? t("Saved", "Guardado") : t("Checked", "Revisado")) + " " + stamp(s.last.at, lang) : t("No saved data", "Sin datos guardados") })
-      ] }, key);
-    }) });
-  }
-  function Delivery({ texts, notice: notice2 }) {
-    const { hide: hide2, t } = usePrefs();
-    if (hide2) return null;
-    const links = deliveryNumbers(texts, notice2?.trackingNumber, notice2?.carrier);
-    if (!links.length) return null;
-    return /* @__PURE__ */ createVNode2("div", { class: "delivery", children: [
-      links.map(({ id: id2, url }) => /* @__PURE__ */ createVNode2("div", { class: "line spread", children: [
-        /* @__PURE__ */ createVNode2("code", { children: id2 }),
-        /* @__PURE__ */ createVNode2("a", { href: url, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer", children: [
-          t("Track with USPS", "Rastrear con USPS"),
-          " ",
-          /* @__PURE__ */ createVNode2(Icon, { name: "external" })
-        ] })
-      ] }, id2)),
-      /* @__PURE__ */ createVNode2("small", { children: t(
-        "Opening the link shares the tracking number with USPS.",
-        "Al abrir el enlace se comparte el número de rastreo con USPS."
-      ) })
-    ] });
-  }
-  function Request({ r, viewNotice }) {
-    const { lang, t, hide: hide2 } = usePrefs();
-    const states = {
-      open: t("No response reported", "Sin respuesta registrada"),
-      recorded: t("Response recorded", "Respuesta registrada"),
-      conflict: t(
-        "Conflicting response data · verify with USCIS",
-        "Datos contradictorios · verifique con USCIS"
-      ),
-      expired: t("Marked expired", "Marcada como vencida"),
-      finalized: t("Marked finalized", "Marcada como finalizada"),
-      unknown: t("Response unknown", "Respuesta desconocida")
-    };
-    return /* @__PURE__ */ createVNode2("article", { class: "slab request-card", children: [
-      /* @__PURE__ */ createVNode2("span", { class: "glyph", children: /* @__PURE__ */ createVNode2(Icon, { name: "report" }) }),
-      /* @__PURE__ */ createVNode2("h4", { children: !hide2 && r.actionType ? /* @__PURE__ */ createVNode2(ReceiptText, { text: r.actionType }) : t("Request for evidence", "Solicitud de evidencia") }),
-      /* @__PURE__ */ createVNode2("strong", { children: states[evidenceState(r)] }),
-      /* @__PURE__ */ createVNode2("p", { children: [
-        t("Issued", "Emitida"),
-        " ",
-        when(r.generationDate, lang),
-        " ·",
-        " ",
-        t("Reported deadline", "Fecha límite indicada"),
-        " ",
-        when(r.expirationDate, lang)
-      ] }),
-      r.responseCount != null && /* @__PURE__ */ createVNode2("p", { children: [
-        t("Responses recorded", "Respuestas registradas"),
-        " · ",
-        r.responseCount
-      ] }),
-      r.latestResponseDate && /* @__PURE__ */ createVNode2("p", { children: [
-        t("Latest response", "Última respuesta"),
-        " · ",
-        when(r.latestResponseDate, lang, true)
-      ] }),
-      r.finalized && /* @__PURE__ */ createVNode2("small", { children: [
-        t("Finalized", "Finalizada"),
-        " "
-      ] }),
-      viewNotice && /* @__PURE__ */ createVNode2("button", { type: "button", class: "text-link", onClick: viewNotice, children: [
-        /* @__PURE__ */ createVNode2(Icon, { name: "report" }),
-        t("View matching notice", "Ver aviso correspondiente")
-      ] }),
-      r.isExpired && /* @__PURE__ */ createVNode2("small", { children: t("Expired", "Vencida") })
-    ] });
-  }
-  function NoticeCard({
-    notice: n,
-    register
-  }) {
-    const { lang, t, hide: hide2 } = usePrefs();
-    const date2 = parseDate(n.appointmentDateTime);
-    function save() {
-      const data = calendar(n.appointmentDateTime, /* @__PURE__ */ new Date(), crypto.randomUUID());
-      if (data) download("appointment.ics", data, "text/calendar");
-    }
-    return /* @__PURE__ */ createVNode2("article", { ref: register, tabIndex: -1, class: "slab notice-card", children: [
-      /* @__PURE__ */ createVNode2("span", { class: "glyph", children: /* @__PURE__ */ createVNode2(Icon, { name: date2 ? "calendar" : "report" }) }),
-      /* @__PURE__ */ createVNode2("h4", { children: !hide2 && n.actionType ? /* @__PURE__ */ createVNode2(ReceiptText, { text: n.actionType }) : t("Notice", "Aviso") }),
-      /* @__PURE__ */ createVNode2("p", { children: [
-        t("Issued", "Emitido"),
-        " ",
-        when(n.generationDate, lang)
-      ] }),
-      !hide2 && (n.noticeText || n.noticeTextSpanish) && /* @__PURE__ */ createVNode2("p", { children: /* @__PURE__ */ createVNode2(
-        ReceiptText,
-        {
-          text: lang === "es" && n.noticeTextSpanish || n.noticeText || n.noticeTextSpanish
-        }
-      ) }),
-      /* @__PURE__ */ createVNode2(Delivery, { texts: [n.noticeText, n.noticeTextSpanish, n.actionType], notice: n }),
-      date2 && /* @__PURE__ */ createVNode2(Fragment, { children: [
-        /* @__PURE__ */ createVNode2("strong", { children: [
-          t("Appointment", "Cita"),
-          " · ",
-          when(n.appointmentDateTime, lang, true)
-        ] }),
-        /* @__PURE__ */ createVNode2("p", { children: !date2.timed ? t("Time not supplied", "Hora no indicada") : date2.zoned ? t("Shown in your local time zone", "En su zona horaria local") : t("Time zone not supplied", "Zona horaria no indicada") }),
-        /* @__PURE__ */ createVNode2("button", { type: "button", onClick: save, children: t("Save calendar reminder", "Guardar recordatorio") })
-      ] })
-    ] });
-  }
-  function Details({ row, now }) {
-    const { lang, t, hide: hide2 } = usePrefs();
-    const d = row.detail.last?.value;
-    const s = row.status.last?.value;
-    const status2 = (lang === "es" ? s?.statusTitleSpanish : void 0) || s?.statusTitle || s?.statusTitleSpanish;
-    const body = (lang === "es" ? s?.statusTextSpanish : void 0) || s?.statusText || s?.statusTextSpanish;
-    const noticeRefs = useRef(/* @__PURE__ */ new Map());
-    const snapshot = noticesOf(row);
-    const notices = snapshot?.value ?? [];
-    function goToNotice(notice2) {
-      const el = noticeRefs.current.get(notice2);
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: "center" });
-    }
-    const filedAt = filed(row);
-    const filedAge = relativeDays(filedAt, lang, now);
-    const updatedAt = d?.updatedAtTimestamp ?? d?.updatedAt ?? s?.modifiedDate;
-    const updatedAge = relativeDays(updatedAt, lang, now);
-    const yes = (v) => v == null ? t("Unknown", "Desconocido") : v ? t("Yes", "Sí") : t("No", "No");
-    const { office, saved } = reportedOffice(row);
-    const facts = [
-      [t("Filed", "Presentado"), [when(filedAt, lang), filedAge].filter(Boolean).join(" · ")],
-      [
-        saved ? t("Last known office", "Última oficina conocida") : t("Reported jurisdiction", "Jurisdicción indicada"),
-        !hide2 && officeLabel(office) || "—"
-      ],
-      [t("Action required", "Requiere acción"), yes(d?.actionRequired)],
-      [t("Closed", "Cerrado"), yes(d?.closed)],
-      [
-        t("Record updated", "Registro actualizado"),
-        [when(updatedAt, lang, true), updatedAge].filter(Boolean).join(" · ")
-      ],
-      [t("Filing channel", "Canal de presentación"), !hide2 && d?.elisChannelType || "—"],
-      [
-        t("Premium processing", "Procesamiento prioritario"),
-        yes(d?.isPremiumProcessed ?? s?.isPremiumProcessed)
-      ],
-      [t("Premium refund", "Reembolso prioritario"), yes(s?.isPremiumRefunded)]
-    ];
-    return /* @__PURE__ */ createVNode2(Fragment, { children: [
-      s && !hide2 && /* @__PURE__ */ createVNode2("section", { class: "status", children: [
-        /* @__PURE__ */ createVNode2("span", { class: "kicker", children: [
-          /* @__PURE__ */ createVNode2(Icon, { name: "layers" }),
-          t("USCIS status", "Estado de USCIS"),
-          " ",
-          s.currentActionCodeDate && ` · ${when(s.currentActionCodeDate, lang)}`
-        ] }),
-        /* @__PURE__ */ createVNode2("h3", { children: /* @__PURE__ */ createVNode2(ReceiptText, { text: status2 }) }),
-        body && /* @__PURE__ */ createVNode2("p", { children: /* @__PURE__ */ createVNode2(ReceiptText, { text: body }) }),
-        lang === "en" && s.statusTextSpanish && /* @__PURE__ */ createVNode2("details", { children: [
-          /* @__PURE__ */ createVNode2("summary", { children: "Español" }),
-          /* @__PURE__ */ createVNode2("p", { lang: "es", children: [
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: s.statusTitleSpanish }),
-            " ·",
-            " ",
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: s.statusTextSpanish })
-          ] })
-        ] }),
-        lang === "es" && s.statusText && /* @__PURE__ */ createVNode2("details", { children: [
-          /* @__PURE__ */ createVNode2("summary", { children: "English" }),
-          /* @__PURE__ */ createVNode2("p", { lang: "en", children: [
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: s.statusTitle }),
-            " · ",
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: s.statusText })
-          ] })
-        ] }),
-        /* @__PURE__ */ createVNode2(Delivery, { texts: [s.statusText, s.statusTextSpanish] })
-      ] }),
-      hide2 && /* @__PURE__ */ createVNode2("p", { children: t(
-        "Free text and identifiers are hidden.",
-        "El texto libre y los identificadores están ocultos."
-      ) }),
-      d?.actionRequired === true && /* @__PURE__ */ createVNode2("p", { class: "callout", children: t(
-        "USCIS reports action required. Check your official notices.",
-        "USCIS indica que se requiere acción. Revise los avisos oficiales."
-      ) }),
-      !!(notices.length || d?.evidenceRequests?.length) && /* @__PURE__ */ createVNode2("section", { children: [
-        /* @__PURE__ */ createVNode2("h3", { children: t("Notices & evidence", "Avisos y evidencia") }),
-        /* @__PURE__ */ createVNode2("p", { children: t(
-          "Verify dates, time and instructions on the official notice.",
-          "Verifique las fechas, la hora y las instrucciones en el aviso oficial."
-        ) }),
-        snapshot && !d?.notices && /* @__PURE__ */ createVNode2("p", { class: "callout", children: [
-          t("Notice list unavailable. Saved", "Avisos no disponibles. Guardados"),
-          " ",
-          stamp(snapshot.at, lang)
-        ] }),
-        /* @__PURE__ */ createVNode2("div", { class: "notice-grid", children: [
-          d?.evidenceRequests?.map((r) => {
-            const match = matchingNotice(r, notices);
-            return /* @__PURE__ */ createVNode2(Request, { r, viewNotice: match ? () => goToNotice(match) : void 0 });
-          }),
-          notices.map((n) => /* @__PURE__ */ createVNode2(
-            NoticeCard,
-            {
-              notice: n,
-              register: (el) => {
-                if (el) noticeRefs.current.set(n, el);
-                else noticeRefs.current.delete(n);
-              }
-            }
-          ))
-        ] })
-      ] }),
-      /* @__PURE__ */ createVNode2("section", { children: [
-        /* @__PURE__ */ createVNode2("h3", { children: t("Case facts", "Datos del caso") }),
-        /* @__PURE__ */ createVNode2("dl", { class: "facts", children: facts.map(([key, value]) => /* @__PURE__ */ createVNode2("div", { children: [
-          /* @__PURE__ */ createVNode2("dt", { children: key }),
-          /* @__PURE__ */ createVNode2("dd", { children: value })
-        ] }, key)) }),
-        /* @__PURE__ */ createVNode2("p", { children: t(
-          "A record update alone does not identify a decision.",
-          "Una actualización por sí sola no indica una decisión."
-        ) }),
-        /* @__PURE__ */ createVNode2(
-          "a",
-          {
-            href: "https://egov.uscis.gov/processing-times/",
-            referrerPolicy: "no-referrer",
-            target: "_blank",
-            rel: "noopener noreferrer",
-            children: [
-              t("Check USCIS processing times", "Consultar los tiempos de USCIS"),
-              " ↗"
-            ]
-          }
-        ),
-        row.inquiry && /* @__PURE__ */ createVNode2("p", { children: [
-          t("Inquiry reminder", "Recordatorio de consulta"),
-          " · ",
-          when(row.inquiry, lang)
-        ] })
-      ] })
-    ] });
-  }
   function Case({
     row,
     index,
@@ -16329,7 +16607,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           )
         ) }),
         tab === 0 && !missing && /* @__PURE__ */ createVNode2(Details, { row, now }),
-        tab === 1 && /* @__PURE__ */ createVNode2(Timeline, { row }),
+        tab === 1 && /* @__PURE__ */ createVNode2(Timeline, { row, now }),
         tab === 2 && /* @__PURE__ */ createVNode2(Documents, { row }),
         tab === 3 && !hide2 && /* @__PURE__ */ createVNode2(Fragment, { children: [
           /* @__PURE__ */ createVNode2("p", { children: t(
@@ -16359,7 +16637,179 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     ] });
   }
 
-  // src/ui/Forms.tsx
+  // src/ui/Chrome.tsx
+  function Header({
+    canRefresh,
+    working,
+    refreshAll,
+    togglePrivacy,
+    openSettings,
+    close
+  }) {
+    const { t, hide: hide2 } = usePrefs();
+    return /* @__PURE__ */ createVNode2("header", { children: [
+      /* @__PURE__ */ createVNode2("div", { class: "brand", children: [
+        /* @__PURE__ */ createVNode2("span", { class: "brandmark", children: /* @__PURE__ */ createVNode2(Icon, { name: "logo" }) }),
+        "CaseLedger"
+      ] }),
+      /* @__PURE__ */ createVNode2("div", { class: "line", children: [
+        canRefresh && /* @__PURE__ */ createVNode2(
+          "button",
+          {
+            type: "button",
+            class: "subtle",
+            disabled: working,
+            onClick: refreshAll,
+            "aria-label": t("Refresh all", "Actualizar todo"),
+            children: [
+              /* @__PURE__ */ createVNode2(Icon, { name: "refresh" }),
+              /* @__PURE__ */ createVNode2("span", { children: t("Refresh all", "Actualizar todo") })
+            ]
+          }
+        ),
+        /* @__PURE__ */ createVNode2(
+          "button",
+          {
+            type: "button",
+            class: "subtle",
+            "aria-pressed": hide2,
+            "aria-label": hide2 ? t("Show private details", "Mostrar datos privados") : t("Hide private details", "Ocultar datos privados"),
+            title: hide2 ? t("Privacy mode on", "Modo privado activado") : t("Privacy mode", "Modo privado"),
+            onClick: togglePrivacy,
+            children: /* @__PURE__ */ createVNode2(Icon, { name: hide2 ? "eyeOff" : "eye" })
+          }
+        ),
+        /* @__PURE__ */ createVNode2(
+          "button",
+          {
+            type: "button",
+            class: "subtle",
+            "aria-label": t("Settings", "Preferencias"),
+            onClick: openSettings,
+            children: /* @__PURE__ */ createVNode2(Icon, { name: "settings" })
+          }
+        ),
+        /* @__PURE__ */ createVNode2("button", { type: "button", class: "subtle", "aria-label": t("Close", "Cerrar"), onClick: close, children: /* @__PURE__ */ createVNode2(Icon, { name: "close" }) })
+      ] })
+    ] });
+  }
+  function Sidebar({
+    all,
+    rows,
+    groups,
+    group,
+    archived,
+    page,
+    active,
+    pending,
+    add,
+    showAll,
+    showArchived,
+    setGroup,
+    select
+  }) {
+    const { t, hide: hide2 } = usePrefs();
+    return /* @__PURE__ */ createVNode2("aside", { children: [
+      /* @__PURE__ */ createVNode2("button", { type: "button", class: "primary", onClick: add, children: [
+        /* @__PURE__ */ createVNode2(Icon, { name: "add" }),
+        t("Add case", "Agregar caso")
+      ] }),
+      /* @__PURE__ */ createVNode2("div", { class: "rail-nav", children: [
+        /* @__PURE__ */ createVNode2(
+          "button",
+          {
+            type: "button",
+            class: "subtle",
+            "aria-pressed": !archived && page === "home",
+            onClick: showAll,
+            children: [
+              /* @__PURE__ */ createVNode2(Icon, { name: "grid" }),
+              t("All cases", "Todos")
+            ]
+          }
+        ),
+        /* @__PURE__ */ createVNode2("button", { type: "button", class: "subtle", "aria-pressed": archived, onClick: showArchived, children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: "archive" }),
+          t("Archive", "Archivo")
+        ] })
+      ] }),
+      !hide2 && groups.length > 0 && /* @__PURE__ */ createVNode2(
+        "select",
+        {
+          "aria-label": t("Filter group", "Filtrar grupo"),
+          value: group,
+          onChange: (e) => setGroup(e.currentTarget.value),
+          children: [
+            /* @__PURE__ */ createVNode2("option", { value: "", children: t("All groups", "Todos los grupos") }),
+            groups.map((g) => /* @__PURE__ */ createVNode2("option", { value: g, children: g }, g))
+          ]
+        }
+      ),
+      /* @__PURE__ */ createVNode2("div", { class: "case-list", children: [
+        rows.length > 0 && /* @__PURE__ */ createVNode2("div", { class: "rail-label", children: [
+          t("Receipts", "Recibos"),
+          " ",
+          /* @__PURE__ */ createVNode2("span", { children: rows.length })
+        ] }),
+        rows.map((r) => /* @__PURE__ */ createVNode2(
+          "button",
+          {
+            type: "button",
+            class: "case-link",
+            "aria-pressed": active === r.id && page === "case",
+            onClick: () => select(r.id),
+            children: [
+              /* @__PURE__ */ createVNode2(
+                "span",
+                {
+                  class: `rail-dot ${pending(r.id) ? "pending" : sources.some((k) => r[k].error) ? "failed" : r.archived ? "archived" : ""}`
+                }
+              ),
+              /* @__PURE__ */ createVNode2("span", { class: "rail-name", children: [
+                /* @__PURE__ */ createVNode2(Label, { row: r, index: all.indexOf(r) + 1 }),
+                !hide2 && /* @__PURE__ */ createVNode2("small", { children: /* @__PURE__ */ createVNode2(Receipt, { number: r.receipt }) }),
+                pending(r.id) ? /* @__PURE__ */ createVNode2("small", { children: t("Checking…", "Consultando…") }) : sources.some((k) => r[k].error) && /* @__PURE__ */ createVNode2("small", { class: "fail", children: t("Check failed", "Error de consulta") })
+              ] }),
+              unread(r) > 0 && /* @__PURE__ */ createVNode2("span", { class: "badge", children: unread(r) })
+            ]
+          },
+          r.id
+        ))
+      ] })
+    ] });
+  }
+  function Footer() {
+    const { t } = usePrefs();
+    return /* @__PURE__ */ createVNode2("footer", { children: [
+      /* @__PURE__ */ createVNode2("span", { children: t("Unofficial · Check your USCIS notices", "No oficial · Revise los avisos de USCIS") }),
+      /* @__PURE__ */ createVNode2("span", { class: "footer-meta", children: [
+        /* @__PURE__ */ createVNode2("span", { class: "footer-status", children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: "shield" }),
+          t("This browser only", "Solo este navegador"),
+          " · v",
+          "2.0.8"
+        ] }),
+        /* @__PURE__ */ createVNode2(
+          "a",
+          {
+            class: "footer-link",
+            href: "https://github.com/yicheny0580/caseledger-uscis",
+            target: "_blank",
+            rel: "noopener noreferrer",
+            referrerPolicy: "no-referrer",
+            "aria-label": t("GitHub repository", "Repositorio en GitHub"),
+            title: t("Source on GitHub", "Código fuente en GitHub"),
+            children: [
+              /* @__PURE__ */ createVNode2(Icon, { name: "github" }),
+              /* @__PURE__ */ createVNode2("span", { children: "GitHub" })
+            ]
+          }
+        )
+      ] })
+    ] });
+  }
+
+  // src/ui/Editor.tsx
   function Editor({
     row,
     available,
@@ -16543,220 +16993,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       }
     );
   }
-  function Switch({
-    children,
-    checked,
-    describedBy,
-    onChange
-  }) {
-    return /* @__PURE__ */ createVNode2("label", { children: [
-      children,
-      /* @__PURE__ */ createVNode2(
-        "input",
-        {
-          type: "checkbox",
-          role: "switch",
-          checked,
-          "aria-checked": checked,
-          "aria-describedby": describedBy,
-          onChange: (event2) => onChange(event2.currentTarget.checked)
-        }
-      )
-    ] });
-  }
-  function Settings({
-    update,
-    erase
-  }) {
-    const { t, ...p } = usePrefs();
-    const [denied, setDenied] = useState(false);
-    async function notify() {
-      if (p.notify) return update({ ...p, notify: false });
-      try {
-        if ("Notification" in window && await Notification.requestPermission() === "granted") {
-          setDenied(false);
-          update({ ...p, notify: true });
-          return;
-        }
-      } catch {
-      }
-      setDenied(true);
-    }
-    return /* @__PURE__ */ createVNode2("div", { class: "flow preferences", children: [
-      /* @__PURE__ */ createVNode2("h2", { children: t("Settings", "Preferencias") }),
-      /* @__PURE__ */ createVNode2("div", { class: "settings-group", children: [
-        /* @__PURE__ */ createVNode2("label", { children: [
-          t("Language", "Idioma"),
-          /* @__PURE__ */ createVNode2(
-            "select",
-            {
-              value: p.lang,
-              onChange: (e) => update({ ...p, lang: e.currentTarget.value === "es" ? "es" : "en" }),
-              children: [
-                /* @__PURE__ */ createVNode2("option", { value: "en", children: "English" }),
-                /* @__PURE__ */ createVNode2("option", { value: "es", children: "Español" })
-              ]
-            }
-          )
-        ] }),
-        /* @__PURE__ */ createVNode2("label", { children: [
-          t("Appearance", "Apariencia"),
-          /* @__PURE__ */ createVNode2(
-            "select",
-            {
-              value: p.theme,
-              onChange: (e) => update({ ...p, theme: e.currentTarget.value }),
-              children: [
-                /* @__PURE__ */ createVNode2("option", { value: "auto", children: t("Match system", "Sistema") }),
-                /* @__PURE__ */ createVNode2("option", { value: "light", children: t("Light", "Claro") }),
-                /* @__PURE__ */ createVNode2("option", { value: "dark", children: t("Dark", "Oscuro") })
-              ]
-            }
-          )
-        ] })
-      ] }),
-      /* @__PURE__ */ createVNode2("div", { class: "settings-group", children: [
-        /* @__PURE__ */ createVNode2("div", { children: [
-          /* @__PURE__ */ createVNode2(
-            Switch,
-            {
-              checked: p.hide,
-              describedBy: "privacy-help",
-              onChange: (hide2) => update({ ...p, hide: hide2 }),
-              children: t("Privacy mode", "Modo privado")
-            }
-          ),
-          /* @__PURE__ */ createVNode2("small", { id: "privacy-help", children: t(
-            "Hide identifiers, office badges and free text in CaseLedger.",
-            "Oculta los identificadores, las oficinas y el texto libre en CaseLedger."
-          ) })
-        ] }),
-        /* @__PURE__ */ createVNode2("div", { children: [
-          /* @__PURE__ */ createVNode2(
-            Switch,
-            {
-              checked: p.autoAdd,
-              describedBy: "auto-add-help",
-              onChange: (autoAdd) => update({ ...p, autoAdd }),
-              children: t("Auto-add cases from myUSCIS", "Agregar casos de myUSCIS automáticamente")
-            }
-          ),
-          /* @__PURE__ */ createVNode2("small", { id: "auto-add-help", "aria-live": "polite", children: p.autoAdd ? t(
-            "Save and check each new case as it appears. Removed cases stay out until you add them back.",
-            "Guarde y consulte cada caso nuevo cuando aparezca. Los casos eliminados solo volverán si los agrega manualmente."
-          ) : t(
-            "Auto-add is off. Use Add case to save a new receipt.",
-            "La opción automática está desactivada. Use Agregar caso para guardar un recibo nuevo."
-          ) })
-        ] }),
-        /* @__PURE__ */ createVNode2("label", { children: [
-          t("Repeat checks while this page is visible", "Repetir consultas con la página visible"),
-          /* @__PURE__ */ createVNode2(
-            "select",
-            {
-              value: p.interval,
-              onChange: (e) => update({ ...p, interval: Number(e.currentTarget.value) }),
-              children: [
-                /* @__PURE__ */ createVNode2("option", { value: "0", children: t("Manual", "Manual") }),
-                [15, 30, 60].map((n) => /* @__PURE__ */ createVNode2("option", { value: n, children: [
-                  n,
-                  " min"
-                ] }, n))
-              ]
-            }
-          )
-        ] }),
-        /* @__PURE__ */ createVNode2(Switch, { checked: p.notify, onChange: notify, children: t(
-          "Desktop notification when records change",
-          "Notificación de escritorio cuando haya cambios"
-        ) })
-      ] }),
-      denied && /* @__PURE__ */ createVNode2("p", { role: "alert", children: t(
-        "Notifications are unavailable or blocked.",
-        "Las notificaciones no están disponibles o están bloqueadas."
-      ) }),
-      /* @__PURE__ */ createVNode2("div", { class: "settings-data", children: [
-        /* @__PURE__ */ createVNode2("p", { children: t(
-          "Anyone signed in to USCIS with this browser profile can see your saved cases. Use a separate browser profile for each account.",
-          "Cualquier persona que inicie sesión en USCIS con este perfil puede ver los casos guardados. Use un perfil de navegador por cuenta."
-        ) }),
-        /* @__PURE__ */ createVNode2("button", { type: "button", class: "danger", onClick: erase, children: [
-          /* @__PURE__ */ createVNode2(Icon, { name: "trash" }),
-          t("Erase everything", "Borrar todo")
-        ] })
-      ] }),
-      /* @__PURE__ */ createVNode2("div", { class: "settings-footer", children: [
-        /* @__PURE__ */ createVNode2("small", { children: [
-          "CaseLedger v",
-          "2.0.7",
-          " ·",
-          " ",
-          t(
-            "Unofficial. Verify details with USCIS.",
-            "No oficial. Verifique los datos con USCIS."
-          )
-        ] }),
-        /* @__PURE__ */ createVNode2("div", { class: "line", children: [
-          /* @__PURE__ */ createVNode2(
-            "a",
-            {
-              class: "footer-link",
-              href: "https://github.com/yicheny0580/caseledger-uscis",
-              target: "_blank",
-              rel: "noopener noreferrer",
-              referrerPolicy: "no-referrer",
-              children: [
-                /* @__PURE__ */ createVNode2(Icon, { name: "github" }),
-                "GitHub"
-              ]
-            }
-          ),
-          /* @__PURE__ */ createVNode2(
-            "a",
-            {
-              class: "footer-link",
-              href: `${"https://github.com/yicheny0580/caseledger-uscis"}/issues`,
-              target: "_blank",
-              rel: "noopener noreferrer",
-              referrerPolicy: "no-referrer",
-              children: [
-                t("Report an issue", "Reportar un problema"),
-                /* @__PURE__ */ createVNode2(Icon, { name: "external" })
-              ]
-            }
-          )
-        ] })
-      ] })
-    ] });
-  }
-  function Confirm({
-    erase,
-    confirm,
-    back
-  }) {
-    const { t } = usePrefs();
-    const title = erase ? t("Erase everything", "Borrar todo") : t("Remove case", "Eliminar caso");
-    return /* @__PURE__ */ createVNode2("div", { class: "flow", children: [
-      /* @__PURE__ */ createVNode2("h2", { children: [
-        title,
-        "?"
-      ] }),
-      /* @__PURE__ */ createVNode2("p", { children: erase ? t(
-        "Delete all CaseLedger cases, history and preferences in this browser? Auto-add will stay off until you turn it back on in Settings.",
-        "¿Eliminar todos los casos, el historial y las preferencias de CaseLedger de este navegador? La opción de agregar casos automáticamente quedará desactivada hasta que la active en Preferencias."
-      ) : t(
-        "Delete this case and its history from CaseLedger? It will stay removed until you add it back. Nothing at USCIS changes.",
-        "¿Eliminar este caso y su historial de CaseLedger? Solo volverá si lo agrega manualmente. No se modifica nada en USCIS."
-      ) }),
-      /* @__PURE__ */ createVNode2("div", { class: "line", children: [
-        /* @__PURE__ */ createVNode2("button", { type: "button", onClick: back, children: [
-          /* @__PURE__ */ createVNode2(Icon, { name: "back" }),
-          t("Cancel", "Cancelar")
-        ] }),
-        /* @__PURE__ */ createVNode2("button", { type: "button", class: "danger", onClick: confirm, children: title })
-      ] })
-    ] });
-  }
 
   // src/ui/Overview.tsx
   function Overview({
@@ -16927,7 +17163,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
                   ] })
                 ] }),
                 /* @__PURE__ */ createVNode2("span", { class: "row-status", children: [
-                  !row.status.attemptedAt && pending(row.id) && t("Checking…", "Consultando…") || !hide2 && title && /* @__PURE__ */ createVNode2(ReceiptText, { text: title }) || (row.detail.last?.value.closed === true ? t("Closed", "Cerrado") : t("View case", "Ver caso")),
+                  !row.status.attemptedAt && pending(row.id) && t("Checking…", "Consultando…") || !hide2 && title || (row.detail.last?.value.closed === true ? t("Closed", "Cerrado") : t("View case", "Ver caso")),
                   failed2 ? /* @__PURE__ */ createVNode2("small", { class: "fail", children: t("Incomplete check", "Consulta incompleta") }) : status2?.currentActionCodeDate && /* @__PURE__ */ createVNode2("small", { children: when(status2.currentActionCodeDate, lang) })
                 ] }),
                 unread(row) > 0 && /* @__PURE__ */ createVNode2("span", { class: "badge", children: unread(row) }),
@@ -16941,234 +17177,218 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     ] });
   }
 
-  // src/ui/Report.tsx
-  function Preview({
-    data,
-    full,
-    lang
+  // src/ui/Settings.tsx
+  function Switch({
+    children,
+    checked,
+    describedBy,
+    onChange
   }) {
-    const t = language(lang);
-    const es = lang === "es";
-    const bool = (v) => v == null ? "—" : v ? es ? "Sí" : "Yes" : "No";
-    return /* @__PURE__ */ createVNode2("section", { class: "preview", children: [
-      /* @__PURE__ */ createVNode2("h2", { children: [
-        "CaseLedger · ",
-        es ? "Resumen no oficial" : "Unofficial case report"
-      ] }),
-      /* @__PURE__ */ createVNode2("p", { children: full ? es ? "Registro privado" : "Private record" : es ? "Resumen protegido · se omiten identificadores y texto libre" : "Masked summary · identifiers and free text omitted" }),
-      data.map((row) => /* @__PURE__ */ createVNode2("article", { children: [
-        /* @__PURE__ */ createVNode2("h3", { children: [
-          es ? "Caso" : "Case",
-          " ",
-          row.case,
-          " · ",
-          row.form || "—"
-        ] }),
-        /* @__PURE__ */ createVNode2("p", { children: [
-          es ? "Presentación" : "Filed",
-          " ",
-          row.filed || "—",
-          " ·",
-          " ",
-          es ? "Requiere acción" : "Action required",
-          " ",
-          bool(row.actionRequired),
-          " ·",
-          " ",
-          es ? "Cerrado" : "Closed",
-          " ",
-          bool(row.closed)
-        ] }),
-        /* @__PURE__ */ createVNode2("p", { children: [
-          es ? "Avisos" : "Notices",
-          " ",
-          row.notices ?? "—",
-          " ·",
-          " ",
-          es ? "Solicitudes de evidencia" : "Evidence requests",
-          " ",
-          row.evidenceRequests ?? "—",
-          " ·",
-          " ",
-          es ? "Documentos" : "Documents",
-          " ",
-          row.documents ?? "—"
-        ] }),
-        row.sources.map((s, i2) => /* @__PURE__ */ createVNode2("div", { children: [
-          (es ? ["Detalles", "Estado", "Documentos"] : ["Details", "Status", "Documents"])[i2],
-          " ",
-          "· ",
-          s.lastSuccess ?? "—",
-          " ",
-          !s.available && (es ? "(sin actualizar)" : "(unavailable)")
-        ] }, s.name)),
-        "record" in row && /* @__PURE__ */ createVNode2(Fragment, { children: [
-          /* @__PURE__ */ createVNode2("h4", { children: [
-            row.record.nickname,
-            " ",
-            /* @__PURE__ */ createVNode2(Receipt, { number: row.record.receipt, full: true })
-          ] }),
-          /* @__PURE__ */ createVNode2("p", { children: [
-            row.record.group,
-            " ",
-            row.record.details?.formName
-          ] }),
-          row.record.status && /* @__PURE__ */ createVNode2(Fragment, { children: [
-            /* @__PURE__ */ createVNode2("strong", { children: /* @__PURE__ */ createVNode2(
-              ReceiptText,
-              {
-                text: es && row.record.status.statusTitleSpanish || row.record.status.statusTitle
-              }
-            ) }),
-            /* @__PURE__ */ createVNode2("p", { children: /* @__PURE__ */ createVNode2(
-              ReceiptText,
-              {
-                text: es && row.record.status.statusTextSpanish || row.record.status.statusText
-              }
-            ) })
-          ] }),
-          row.record.savedNotices && /* @__PURE__ */ createVNode2("p", { children: [
-            t("Saved notices", "Avisos guardados"),
-            " ·",
-            " ",
-            stamp(row.record.savedNotices.at, lang)
-          ] }),
-          (row.record.details?.notices ?? row.record.savedNotices?.value)?.map((n) => /* @__PURE__ */ createVNode2("p", { children: [
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: n.actionType || t("Notice", "Aviso") }),
-            " ·",
-            " ",
-            when(n.generationDate, lang),
-            n.appointmentDateTime && /* @__PURE__ */ createVNode2(Fragment, { children: [
-              " ",
-              "· ",
-              t("Appointment", "Cita"),
-              " ",
-              when(n.appointmentDateTime, lang, true)
-            ] })
-          ] })),
-          row.record.details?.evidenceRequests?.map((r) => /* @__PURE__ */ createVNode2("p", { children: [
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: r.actionType || t("Evidence", "Evidencia") }),
-            " ·",
-            " ",
-            t("Reported deadline", "Fecha límite indicada"),
-            " ",
-            when(r.expirationDate, lang),
-            r.latestResponseDate && /* @__PURE__ */ createVNode2(Fragment, { children: [
-              " ",
-              "· ",
-              t("Latest response", "Última respuesta"),
-              " ",
-              when(r.latestResponseDate, lang)
-            ] })
-          ] })),
-          row.record.documents?.map((d) => /* @__PURE__ */ createVNode2("p", { children: [
-            when(d.createDate, lang),
-            " · ",
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: d.type }),
-            " ·",
-            " ",
-            /* @__PURE__ */ createVNode2(ReceiptText, { text: d.fileName, literal: true })
-          ] })),
-          row.record.events.map(({ event: event2, firstSeenAt }) => /* @__PURE__ */ createVNode2("p", { children: [
-            event2.eventCode,
-            " ·",
-            " ",
-            when(event2.eventTimestamp ?? event2.eventDateTime, lang, true),
-            " ·",
-            " ",
-            t("First seen by CaseLedger", "Detectado por CaseLedger"),
-            " ",
-            stamp(firstSeenAt, lang)
-          ] })),
-          row.record.initialOffice && /* @__PURE__ */ createVNode2("p", { children: [
-            t("First reported office", "Primera oficina indicada"),
-            " ·",
-            " ",
-            row.record.initialOffice.value,
-            " · ",
-            stamp(row.record.initialOffice.at, lang)
-          ] }),
-          row.record.history.map((b) => /* @__PURE__ */ createVNode2("div", { children: [
-            /* @__PURE__ */ createVNode2("h4", { children: stamp(b.at, lang) }),
-            b.changes.map((change) => /* @__PURE__ */ createVNode2("p", { children: [
-              t(...changeLabels[change.kind]),
-              " ·",
-              " ",
-              /* @__PURE__ */ createVNode2(ReceiptText, { text: describeChange(change, lang) })
-            ] }))
-          ] }, b.number))
-        ] })
-      ] }, row.case))
+    return /* @__PURE__ */ createVNode2("label", { children: [
+      children,
+      /* @__PURE__ */ createVNode2(
+        "input",
+        {
+          type: "checkbox",
+          role: "switch",
+          checked,
+          "aria-checked": checked,
+          "aria-describedby": describedBy,
+          onChange: (event2) => onChange(event2.currentTarget.checked)
+        }
+      )
     ] });
   }
-  function Report({ rows, selected }) {
-    const { t, lang, hide: hide2 } = usePrefs();
-    const [full, setFull] = useState(false);
-    const [all, setAll] = useState(!selected);
-    const [blocked, setBlocked] = useState(false);
-    const scoped = rows.filter((row) => all || row.id === selected);
-    const data = report(scoped, full && !hide2);
-    const preview = /* @__PURE__ */ createVNode2(ReceiptProvider, { rows: scoped, lang, hide: hide2 || !full, children: /* @__PURE__ */ createVNode2(Preview, { data, full: full && !hide2, lang }) });
-    function print() {
-      const win = window.open("about:blank", "_blank");
-      if (!win) return setBlocked(true);
-      win.opener = null;
-      win.document.title = "CaseLedger";
-      win.document.documentElement.lang = lang;
-      const style = win.document.createElement("style");
-      style.textContent = `
-      body { font: 11pt/1.5 system-ui; max-width: 50em; margin: 2em auto }
-      article { border-top: 1px solid #888; padding: 1em 0; overflow-wrap: anywhere }
-      h3, h4 { break-after: avoid }
-      p { margin: 4pt 0 }
-      .office-badge { display: inline-block; border: 1px solid; border-radius: 4pt;
-        font: 600 9pt system-ui; padding: 1pt 4pt; margin: 0 4pt }
-      .office-badge svg { display: none }
-      .office-name { font-weight: 400 }
-    `;
-      win.document.head.append(style);
-      render(preview, win.document.body);
-      win.onafterprint = () => win.close();
-      win.focus();
-      win.print();
+  function Settings({
+    update,
+    erase
+  }) {
+    const { t, ...p } = usePrefs();
+    const [denied, setDenied] = useState(false);
+    async function notify() {
+      if (p.notify) return update({ ...p, notify: false });
+      try {
+        if ("Notification" in window && await Notification.requestPermission() === "granted") {
+          setDenied(false);
+          update({ ...p, notify: true });
+          return;
+        }
+      } catch {
+      }
+      setDenied(true);
     }
-    return /* @__PURE__ */ createVNode2(Fragment, { children: [
-      /* @__PURE__ */ createVNode2("h2", { children: t("Print & export", "Imprimir y exportar") }),
-      /* @__PURE__ */ createVNode2("p", { children: t(
-        "Printing uses the summary below. Private JSON includes additional case fields and history. Both private copies can reveal names, receipts and filenames.",
-        "Se imprime el resumen. El JSON privado incluye más campos del caso y el historial. Las copias privadas pueden revelar nombres, recibos y archivos."
-      ) }),
-      /* @__PURE__ */ createVNode2("div", { class: "flow", children: [
-        selected && /* @__PURE__ */ createVNode2("label", { children: [
-          /* @__PURE__ */ createVNode2("input", { type: "checkbox", checked: all, onChange: () => setAll(!all) }),
-          t("Include all cases, even archived", "Incluir todos los casos, incluso archivados")
-        ] }),
-        !selected && /* @__PURE__ */ createVNode2("p", { children: t("All cases, including archived cases", "Todos los casos, incluidos los archivados") }),
-        !hide2 && /* @__PURE__ */ createVNode2("label", { children: [
-          /* @__PURE__ */ createVNode2("input", { type: "checkbox", checked: full, onChange: () => setFull(!full) }),
-          t("Include private case data", "Incluir datos privados")
-        ] }),
-        /* @__PURE__ */ createVNode2("div", { class: "line", children: [
-          /* @__PURE__ */ createVNode2("button", { type: "button", class: "primary", disabled: !data.length, onClick: print, children: t("Print / Save PDF", "Imprimir / Guardar PDF") }),
+    return /* @__PURE__ */ createVNode2("div", { class: "flow preferences", children: [
+      /* @__PURE__ */ createVNode2("h2", { children: t("Settings", "Preferencias") }),
+      /* @__PURE__ */ createVNode2("div", { class: "settings-group", children: [
+        /* @__PURE__ */ createVNode2("label", { children: [
+          t("Language", "Idioma"),
           /* @__PURE__ */ createVNode2(
-            "button",
+            "select",
             {
-              type: "button",
-              disabled: !data.length,
-              onClick: () => download("caseledger.json", JSON.stringify(data, null, 2), "application/json"),
-              children: t("Download JSON", "Descargar JSON")
+              value: p.lang,
+              onChange: (e) => update({ ...p, lang: e.currentTarget.value === "es" ? "es" : "en" }),
+              children: [
+                /* @__PURE__ */ createVNode2("option", { value: "en", children: "English" }),
+                /* @__PURE__ */ createVNode2("option", { value: "es", children: "Español" })
+              ]
             }
           )
         ] }),
-        blocked && /* @__PURE__ */ createVNode2("p", { role: "alert", children: t(
-          "Allow the print window and try again.",
-          "Permita la ventana de impresión y vuelva a intentarlo."
-        ) }),
-        preview,
-        /* @__PURE__ */ createVNode2("details", { children: [
-          /* @__PURE__ */ createVNode2("summary", { children: t("Preview JSON", "Vista previa del JSON") }),
-          /* @__PURE__ */ createVNode2("pre", { children: JSON.stringify(data, null, 2) })
+        /* @__PURE__ */ createVNode2("label", { children: [
+          t("Appearance", "Apariencia"),
+          /* @__PURE__ */ createVNode2(
+            "select",
+            {
+              value: p.theme,
+              onChange: (e) => update({ ...p, theme: e.currentTarget.value }),
+              children: [
+                /* @__PURE__ */ createVNode2("option", { value: "auto", children: t("Match system", "Sistema") }),
+                /* @__PURE__ */ createVNode2("option", { value: "light", children: t("Light", "Claro") }),
+                /* @__PURE__ */ createVNode2("option", { value: "dark", children: t("Dark", "Oscuro") })
+              ]
+            }
+          )
         ] })
+      ] }),
+      /* @__PURE__ */ createVNode2("div", { class: "settings-group", children: [
+        /* @__PURE__ */ createVNode2("div", { children: [
+          /* @__PURE__ */ createVNode2(
+            Switch,
+            {
+              checked: p.hide,
+              describedBy: "privacy-help",
+              onChange: (hide2) => update({ ...p, hide: hide2 }),
+              children: t("Privacy mode", "Modo privado")
+            }
+          ),
+          /* @__PURE__ */ createVNode2("small", { id: "privacy-help", children: t(
+            "Hide identifiers, office badges and free text in CaseLedger.",
+            "Oculta los identificadores, las oficinas y el texto libre en CaseLedger."
+          ) })
+        ] }),
+        /* @__PURE__ */ createVNode2("div", { children: [
+          /* @__PURE__ */ createVNode2(
+            Switch,
+            {
+              checked: p.autoAdd,
+              describedBy: "auto-add-help",
+              onChange: (autoAdd) => update({ ...p, autoAdd }),
+              children: t("Auto-add cases from myUSCIS", "Agregar casos de myUSCIS automáticamente")
+            }
+          ),
+          /* @__PURE__ */ createVNode2("small", { id: "auto-add-help", "aria-live": "polite", children: p.autoAdd ? t(
+            "Save and check each new case as it appears. Removed cases stay out until you add them back.",
+            "Guarde y consulte cada caso nuevo cuando aparezca. Los casos eliminados solo volverán si los agrega manualmente."
+          ) : t(
+            "Auto-add is off. Use Add case to save a new receipt.",
+            "La opción automática está desactivada. Use Agregar caso para guardar un recibo nuevo."
+          ) })
+        ] }),
+        /* @__PURE__ */ createVNode2("label", { children: [
+          t("Repeat checks while this page is visible", "Repetir consultas con la página visible"),
+          /* @__PURE__ */ createVNode2(
+            "select",
+            {
+              value: p.interval,
+              onChange: (e) => update({ ...p, interval: Number(e.currentTarget.value) }),
+              children: [
+                /* @__PURE__ */ createVNode2("option", { value: "0", children: t("Manual", "Manual") }),
+                [15, 30, 60].map((n) => /* @__PURE__ */ createVNode2("option", { value: n, children: [
+                  n,
+                  " min"
+                ] }, n))
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ createVNode2(Switch, { checked: p.notify, onChange: notify, children: t(
+          "Desktop notification when records change",
+          "Notificación de escritorio cuando haya cambios"
+        ) })
+      ] }),
+      denied && /* @__PURE__ */ createVNode2("p", { role: "alert", children: t(
+        "Notifications are unavailable or blocked.",
+        "Las notificaciones no están disponibles o están bloqueadas."
+      ) }),
+      /* @__PURE__ */ createVNode2("div", { class: "settings-data", children: [
+        /* @__PURE__ */ createVNode2("p", { children: t(
+          "Anyone signed in to USCIS with this browser profile can see your saved cases. Use a separate browser profile for each account.",
+          "Cualquier persona que inicie sesión en USCIS con este perfil puede ver los casos guardados. Use un perfil de navegador por cuenta."
+        ) }),
+        /* @__PURE__ */ createVNode2("button", { type: "button", class: "danger", onClick: erase, children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: "trash" }),
+          t("Erase everything", "Borrar todo")
+        ] })
+      ] }),
+      /* @__PURE__ */ createVNode2("div", { class: "settings-footer", children: [
+        /* @__PURE__ */ createVNode2("small", { children: [
+          "CaseLedger v",
+          "2.0.8",
+          " ·",
+          " ",
+          t(
+            "Unofficial. Verify details with USCIS.",
+            "No oficial. Verifique los datos con USCIS."
+          )
+        ] }),
+        /* @__PURE__ */ createVNode2("div", { class: "line", children: [
+          /* @__PURE__ */ createVNode2(
+            "a",
+            {
+              class: "footer-link",
+              href: "https://github.com/yicheny0580/caseledger-uscis",
+              target: "_blank",
+              rel: "noopener noreferrer",
+              referrerPolicy: "no-referrer",
+              children: [
+                /* @__PURE__ */ createVNode2(Icon, { name: "github" }),
+                "GitHub"
+              ]
+            }
+          ),
+          /* @__PURE__ */ createVNode2(
+            "a",
+            {
+              class: "footer-link",
+              href: `${"https://github.com/yicheny0580/caseledger-uscis"}/issues`,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              referrerPolicy: "no-referrer",
+              children: [
+                t("Report an issue", "Reportar un problema"),
+                /* @__PURE__ */ createVNode2(Icon, { name: "external" })
+              ]
+            }
+          )
+        ] })
+      ] })
+    ] });
+  }
+  function Confirm({
+    erase,
+    confirm,
+    back
+  }) {
+    const { t } = usePrefs();
+    const title = erase ? t("Erase everything", "Borrar todo") : t("Remove case", "Eliminar caso");
+    return /* @__PURE__ */ createVNode2("div", { class: "flow", children: [
+      /* @__PURE__ */ createVNode2("h2", { children: [
+        title,
+        "?"
+      ] }),
+      /* @__PURE__ */ createVNode2("p", { children: erase ? t(
+        "Delete all CaseLedger cases, history and preferences in this browser? Auto-add will stay off until you turn it back on in Settings.",
+        "¿Eliminar todos los casos, el historial y las preferencias de CaseLedger de este navegador? La opción de agregar casos automáticamente quedará desactivada hasta que la active en Preferencias."
+      ) : t(
+        "Delete this case and its history from CaseLedger? It will stay removed until you add it back. Nothing at USCIS changes.",
+        "¿Eliminar este caso y su historial de CaseLedger? Solo volverá si lo agrega manualmente. No se modifica nada en USCIS."
+      ) }),
+      /* @__PURE__ */ createVNode2("div", { class: "line", children: [
+        /* @__PURE__ */ createVNode2("button", { type: "button", onClick: back, children: [
+          /* @__PURE__ */ createVNode2(Icon, { name: "back" }),
+          t("Cancel", "Cancelar")
+        ] }),
+        /* @__PURE__ */ createVNode2("button", { type: "button", class: "danger", onClick: confirm, children: title })
       ] })
     ] });
   }
@@ -17374,7 +17594,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             }
           }
         );
-      if (page === "report") return /* @__PURE__ */ createVNode2(Report, { rows: all, selected: row?.id });
       if (page === "add" || page === "edit" && row) {
         const old = page === "edit" ? row : void 0;
         return /* @__PURE__ */ createVNode2(
@@ -17471,152 +17690,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             setOpen(false);
           },
           children: open2 && /* @__PURE__ */ createVNode2(ReceiptProvider, { rows: all, lang: prefs.lang, hide: prefs.hide, children: /* @__PURE__ */ createVNode2("div", { class: "layout", children: [
-            /* @__PURE__ */ createVNode2("header", { children: [
-              /* @__PURE__ */ createVNode2("div", { class: "brand", children: [
-                /* @__PURE__ */ createVNode2("span", { class: "brandmark", children: /* @__PURE__ */ createVNode2(Icon, { name: "logo" }) }),
-                "CaseLedger"
-              ] }),
-              /* @__PURE__ */ createVNode2("div", { class: "line", children: [
-                all.some((r) => !r.archived) && /* @__PURE__ */ createVNode2(
-                  "button",
-                  {
-                    type: "button",
-                    class: "subtle",
-                    disabled: queue.working,
-                    onClick: refreshAll,
-                    "aria-label": t("Refresh all", "Actualizar todo"),
-                    children: [
-                      /* @__PURE__ */ createVNode2(Icon, { name: "refresh" }),
-                      /* @__PURE__ */ createVNode2("span", { children: t("Refresh all", "Actualizar todo") })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ createVNode2(
-                  "button",
-                  {
-                    type: "button",
-                    class: "subtle",
-                    onClick: () => setPage("report"),
-                    disabled: !all.length,
-                    "aria-label": t("Print & export", "Imprimir y exportar"),
-                    children: [
-                      /* @__PURE__ */ createVNode2(Icon, { name: "report" }),
-                      /* @__PURE__ */ createVNode2("span", { children: t("Print & export", "Imprimir y exportar") })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ createVNode2(
-                  "button",
-                  {
-                    type: "button",
-                    class: "subtle",
-                    "aria-pressed": prefs.hide,
-                    "aria-label": prefs.hide ? t("Show private details", "Mostrar datos privados") : t("Hide private details", "Ocultar datos privados"),
-                    title: prefs.hide ? t("Privacy mode on", "Modo privado activado") : t("Privacy mode", "Modo privado"),
-                    onClick: () => write(db.settings.put({ ...prefs, hide: !prefs.hide }, "prefs")),
-                    children: /* @__PURE__ */ createVNode2(Icon, { name: prefs.hide ? "eyeOff" : "eye" })
-                  }
-                ),
-                /* @__PURE__ */ createVNode2(
-                  "button",
-                  {
-                    type: "button",
-                    class: "subtle",
-                    "aria-label": t("Settings", "Preferencias"),
-                    onClick: () => setPage("settings"),
-                    children: /* @__PURE__ */ createVNode2(Icon, { name: "settings" })
-                  }
-                ),
-                /* @__PURE__ */ createVNode2(
-                  "button",
-                  {
-                    type: "button",
-                    class: "subtle",
-                    "aria-label": t("Close", "Cerrar"),
-                    onClick: () => setOpen(false),
-                    children: /* @__PURE__ */ createVNode2(Icon, { name: "close" })
-                  }
-                )
-              ] })
-            ] }),
+            /* @__PURE__ */ createVNode2(
+              Header,
+              {
+                canRefresh: all.some((r) => !r.archived),
+                working: queue.working,
+                refreshAll,
+                togglePrivacy: () => write(db.settings.put({ ...prefs, hide: !prefs.hide }, "prefs")),
+                openSettings: () => setPage("settings"),
+                close: () => setOpen(false)
+              }
+            ),
             /* @__PURE__ */ createVNode2("div", { class: "canvas", children: [
-              /* @__PURE__ */ createVNode2("aside", { children: [
-                /* @__PURE__ */ createVNode2("button", { type: "button", class: "primary", onClick: add, children: [
-                  /* @__PURE__ */ createVNode2(Icon, { name: "add" }),
-                  t("Add case", "Agregar caso")
-                ] }),
-                /* @__PURE__ */ createVNode2("div", { class: "rail-nav", children: [
-                  /* @__PURE__ */ createVNode2(
-                    "button",
-                    {
-                      type: "button",
-                      class: "subtle",
-                      "aria-pressed": !archived && page === "home",
-                      onClick: () => navigate({ ...overview, archived: false }),
-                      children: [
-                        /* @__PURE__ */ createVNode2(Icon, { name: "grid" }),
-                        t("All cases", "Todos")
-                      ]
-                    }
-                  ),
-                  /* @__PURE__ */ createVNode2(
-                    "button",
-                    {
-                      type: "button",
-                      class: "subtle",
-                      "aria-pressed": archived,
-                      onClick: () => navigate({ ...overview, archived: true }),
-                      children: [
-                        /* @__PURE__ */ createVNode2(Icon, { name: "archive" }),
-                        t("Archive", "Archivo")
-                      ]
-                    }
-                  )
-                ] }),
-                !prefs.hide && groups.length > 0 && /* @__PURE__ */ createVNode2(
-                  "select",
-                  {
-                    "aria-label": t("Filter group", "Filtrar grupo"),
-                    value: group,
-                    onChange: (e) => navigate({ ...overview, group: e.currentTarget.value }),
-                    children: [
-                      /* @__PURE__ */ createVNode2("option", { value: "", children: t("All groups", "Todos los grupos") }),
-                      groups.map((g) => /* @__PURE__ */ createVNode2("option", { value: g, children: g }, g))
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ createVNode2("div", { class: "case-list", children: [
-                  rows.length > 0 && /* @__PURE__ */ createVNode2("div", { class: "rail-label", children: [
-                    t("Receipts", "Recibos"),
-                    " ",
-                    /* @__PURE__ */ createVNode2("span", { children: rows.length })
-                  ] }),
-                  rows.map((r) => /* @__PURE__ */ createVNode2(
-                    "button",
-                    {
-                      type: "button",
-                      class: "case-link",
-                      "aria-pressed": active === r.id && page === "case",
-                      onClick: () => select(r.id),
-                      children: [
-                        /* @__PURE__ */ createVNode2(
-                          "span",
-                          {
-                            class: `rail-dot ${queue.pending(r.id) ? "pending" : sources.some((k) => r[k].error) ? "failed" : r.archived ? "archived" : ""}`
-                          }
-                        ),
-                        /* @__PURE__ */ createVNode2("span", { class: "rail-name", children: [
-                          /* @__PURE__ */ createVNode2(Label, { row: r, index: all.indexOf(r) + 1 }),
-                          !prefs.hide && /* @__PURE__ */ createVNode2("small", { children: /* @__PURE__ */ createVNode2(Receipt, { number: r.receipt }) }),
-                          queue.pending(r.id) ? /* @__PURE__ */ createVNode2("small", { children: t("Checking…", "Consultando…") }) : sources.some((k) => r[k].error) && /* @__PURE__ */ createVNode2("small", { class: "fail", children: t("Check failed", "Error de consulta") })
-                        ] }),
-                        unread(r) > 0 && /* @__PURE__ */ createVNode2("span", { class: "badge", children: unread(r) })
-                      ]
-                    },
-                    r.id
-                  ))
-                ] })
-              ] }),
+              /* @__PURE__ */ createVNode2(
+                Sidebar,
+                {
+                  ...{ all, rows, groups, group, archived, page, active, add, select },
+                  pending: (id2) => queue.pending(id2),
+                  showAll: () => navigate({ ...overview, archived: false }),
+                  showArchived: () => navigate({ ...overview, archived: true }),
+                  setGroup: (next) => navigate({ ...overview, group: next })
+                }
+              ),
               /* @__PURE__ */ createVNode2("main", { ref: main, tabIndex: -1, children: [
                 page !== "home" && /* @__PURE__ */ createVNode2("button", { type: "button", class: "subtle back", onClick: () => navigate(overview), children: [
                   /* @__PURE__ */ createVNode2(Icon, { name: "back" }),
@@ -17638,44 +17733,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
                 view()
               ] })
             ] }),
-            /* @__PURE__ */ createVNode2("footer", { children: [
-              /* @__PURE__ */ createVNode2("span", { children: t(
-                "Unofficial · Check your USCIS notices",
-                "No oficial · Revise los avisos de USCIS"
-              ) }),
-              /* @__PURE__ */ createVNode2("span", { class: "footer-meta", children: [
-                /* @__PURE__ */ createVNode2("span", { class: "footer-status", children: [
-                  /* @__PURE__ */ createVNode2(Icon, { name: "shield" }),
-                  t("This browser only", "Solo este navegador"),
-                  " · v",
-                  "2.0.7"
-                ] }),
-                /* @__PURE__ */ createVNode2(
-                  "a",
-                  {
-                    class: "footer-link",
-                    href: "https://github.com/yicheny0580/caseledger-uscis",
-                    target: "_blank",
-                    rel: "noopener noreferrer",
-                    referrerPolicy: "no-referrer",
-                    "aria-label": t("GitHub repository", "Repositorio en GitHub"),
-                    title: t("Source on GitHub", "Código fuente en GitHub"),
-                    children: [
-                      /* @__PURE__ */ createVNode2(Icon, { name: "github" }),
-                      /* @__PURE__ */ createVNode2("span", { children: "GitHub" })
-                    ]
-                  }
-                )
-              ] })
-            ] })
+            /* @__PURE__ */ createVNode2(Footer, {})
           ] }) })
         }
       )
     ] }) });
   }
 
-  // src/ui/styles.css
-  var styles_default = `:host {
+  // src/ui/styles/base.css
+  var base_default = `:host {
   all: initial;
   color-scheme: light;
 }
@@ -18025,629 +18091,10 @@ input[type="checkbox"] {
   height: 17px;
   vertical-align: middle;
 }
-.editor {
-  gap: 22px;
-}
-.editor h4 {
-  margin-bottom: 8px;
-}
-.editor label + small {
-  margin-top: 6px;
-}
-.preferences {
-  max-width: 720px;
-  gap: 18px;
-}
-.settings-group,
-.settings-data {
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-  padding-inline: 18px;
-}
-.settings-group > * {
-  padding-block: 14px;
-}
-.settings-group > * + * {
-  border-top: 1px solid var(--line);
-}
-.settings-group label,
-.settings-data {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.settings-group select {
-  width: min(48%, 170px);
-  flex: none;
-  margin: 0;
-  cursor: pointer;
-}
-.settings-group small {
-  margin-top: 4px;
-  max-width: 64ch;
-  padding-right: 44px;
-}
-.settings-group label:has(input) {
-  cursor: pointer;
-}
-.settings-group input[role="switch"] {
-  flex: none;
-  order: 1;
-  cursor: pointer;
-  margin: 0;
-}
-@media (forced-colors: none) {
-  .settings-group input[role="switch"] {
-    appearance: none;
-    width: 34px;
-    height: 20px;
-    padding: 2px;
-    border: none;
-    background: color-mix(in srgb, var(--ink) 12%, var(--line));
-    border-radius: 999px;
-  }
-  .settings-group input[role="switch"]::before {
-    content: "";
-    display: block;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: var(--shadow-sm);
-  }
-  .settings-group input[role="switch"]:checked {
-    background: var(--primary);
-  }
-  .settings-group input[role="switch"]:checked::before {
-    background: var(--on-primary);
-    transform: translateX(14px);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .settings-group input[role="switch"]::before {
-    transition: transform 130ms ease;
-  }
-}
-.settings-data {
-  padding-block: 16px;
-  flex-wrap: wrap;
-}
-.settings-data p {
-  flex: 1 1 290px;
-  margin: 0;
-  font-size: 13px;
-}
-.editor .personal {
-  margin: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-xs);
-  border-radius: var(--radius-lg);
-}
-.personal summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  list-style: none;
-  padding: 14px 16px;
-  border-radius: 11px;
-}
-.personal[open] summary {
-  border-radius: 11px 11px 0 0;
-}
-.personal summary:hover {
-  background: var(--soft);
-}
-.personal summary::-webkit-details-marker {
-  display: none;
-}
-.personal summary small {
-  margin-left: auto;
-}
-.personal[open] summary svg:last-child {
-  transform: rotate(90deg);
-}
-.personal-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
-  gap: 16px;
-  padding: 6px 16px 16px;
-}
-.reminder {
-  grid-column: 1 / -1;
-}
-.reminder input {
-  max-width: 220px;
-}
-.tools {
-  padding-bottom: 10px;
-}
-.sources,
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-.sources > div {
-  display: grid;
-  align-content: start;
-  color: var(--muted);
-  font-size: 11.5px;
-  gap: 2px;
-}
-.sources .fail,
-.fail {
-  color: var(--warn);
-}
-.tabs,
-.filters {
-  display: flex;
-  gap: 2px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--soft);
-  overflow: auto;
-}
-.tabs {
-  margin-top: 17px;
-}
-.tabs button,
-.filters button {
-  flex: none;
-  padding: 5px 12px;
-  min-height: 30px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
-  font-weight: 500;
-}
-.filters button {
-  padding: 4px 10px;
-  min-height: 28px;
-  font-size: 12px;
-}
-.tabs button:enabled:hover,
-.filters button:enabled:hover {
-  color: var(--ink);
-  border-color: transparent;
-}
-.tabs button[aria-pressed="true"],
-.filters button[aria-pressed="true"] {
-  background: var(--selected);
-  color: var(--ink);
-  box-shadow: var(--shadow-sm);
-}
+`;
 
-.status,
-.preview,
-.slab {
-  padding: 17px;
-  border-radius: 12px;
-}
-.status {
-  background: var(--card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
-  padding: 19px 21px;
-}
-.status h3 {
-  font-size: 19px;
-  margin-top: 7px;
-}
-.status p {
-  color: var(--muted);
-}
-.kicker {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.facts {
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  margin-top: 9px;
-}
-.facts > div {
-  border-top: 1px solid var(--line);
-  padding: 10px 5px 10px 0;
-}
-dd {
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 2px;
-}
-.slab,
-.preview {
-  border: 1px solid var(--line);
-  margin-top: 10px;
-}
-.slab button,
-details {
-  margin-top: 8px;
-}
-summary {
-  cursor: pointer;
-  color: var(--ink);
-  font-weight: 500;
-  list-style: none;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-details:not(.personal, .fresh) > summary::after {
-  display: inline-block;
-  content: "";
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  width: 5px;
-  height: 5px;
-  margin: 0 3px 3px 9px;
-  transform: rotate(45deg);
-}
-details[open]:not(.personal, .fresh) > summary::after {
-  transform: rotate(225deg);
-  margin-bottom: 0;
-}
-.preview article {
-  padding: 16px 0;
-  margin-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.brandmark,
-.glyph,
-.empty-icon {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-.brandmark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  color: var(--on-primary);
-  background: var(--primary);
-  box-shadow: var(--shadow-xs);
-}
-header .subtle:hover:enabled,
-.rail-nav .subtle:hover:enabled {
-  background: var(--soft);
-  border-color: transparent;
-  color: var(--ink);
-}
-header .line {
-  gap: 6px;
-}
-header .subtle:last-child {
-  margin-left: 3px;
-}
-footer {
-  font-size: 11px;
-}
-footer span,
-footer a,
-.settings-footer a,
-.today,
-.kicker,
-.text-link,
-.delivery a,
-.fresh summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.footer-meta {
-  gap: 10px;
-}
-.footer-link {
-  margin: 0;
-  color: var(--muted);
-  text-decoration: none;
-  font-weight: 500;
-  gap: 5px;
-  border-radius: 6px;
-  padding: 2px 5px;
-  transition:
-    color 140ms ease,
-    background-color 140ms ease;
-}
-.footer-link:hover {
-  color: var(--ink);
-  background: var(--soft);
-}
-.footer-link svg {
-  width: 14px;
-  height: 14px;
-}
-.settings-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.settings-footer .line {
-  gap: 6px;
-}
-.settings-footer .footer-link {
-  font-size: 12px;
-  padding: 4px 7px;
-}
-.copy-inline {
-  min-height: 24px;
-  padding: 3px 5px;
-  border-radius: 6px;
-  color: var(--muted);
-}
-.copy-inline svg {
-  width: 13px;
-  height: 13px;
-}
-.copy-inline:enabled:hover {
-  color: var(--ink);
-  background: var(--soft);
-  border-color: transparent;
-}
-.source-tools {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
-.copy-json {
-  min-height: 28px;
-  padding: 4px 10px;
-  font-size: 12px;
-}
-.copy-json svg {
-  width: 14px;
-  height: 14px;
-}
-button[data-copied="true"],
-button[data-copied="true"]:enabled:hover {
-  color: var(--success);
-}
-.overview-tools {
-  gap: 8px;
-}
-.mark-all {
-  min-height: 30px;
-  padding: 4px 9px;
-  font-size: 12px;
-}
-.mark-all svg {
-  width: 14px;
-  height: 14px;
-}
-button > svg,
-footer svg,
-.today svg,
-.kicker svg,
-.tools svg,
-.delivery svg,
-.text-link svg,
-.fresh svg {
-  width: 16px;
-  height: 16px;
-}
-.rail-nav {
-  display: flex;
-  gap: 4px;
-  margin: 20px 0 17px;
-  flex-direction: column;
-}
-.rail-nav button {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 10px;
-  padding-inline: 12px;
-}
-.rail-nav button[aria-pressed="true"] {
-  color: var(--ink);
-}
-.rail-label {
-  font-weight: 500;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
-  padding: 18px 11px 9px;
-}
-.rail-label span {
-  font-size: 11px;
-}
-.rail-name {
-  flex: 1;
-}
-.rail-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 8px;
-  background: var(--success);
-  flex: none;
-  align-self: flex-start;
-  margin-top: 5px;
-}
-.rail-dot.failed {
-  background: #e29a35;
-}
-.rail-dot.pending {
-  background: var(--blue);
-}
-.rail-dot.archived {
-  background: var(--muted);
-}
-.case-link:hover:enabled {
-  border-color: var(--line);
-  background: var(--card);
-}
-.today {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.page-heading {
-  margin-bottom: 16px;
-}
-.agenda,
-.records,
-.doc-list,
-.revision,
-.slab,
-.clear {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
-}
-.agenda,
-.records,
-.doc-list {
-  overflow: hidden;
-}
-.alertrow,
-.overviewrow,
-.doc-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  gap: 15px;
-  padding: 16px 18px;
-  font-size: 14px;
-  line-height: 1.4;
-  box-shadow: none;
-  border-radius: 0;
-  border: 0;
-  justify-content: flex-start;
-}
-.alertrow + .alertrow,
-.overviewrow + .overviewrow,
-.doc-row + .doc-row {
-  box-shadow: inset 0 1px var(--line);
-}
-.alertrow:focus-visible,
-.overviewrow:focus-visible,
-.tabs button:focus-visible,
-.filters button:focus-visible {
-  outline-offset: -3px;
-}
-.alert-title,
-.row-title {
-  flex: 1;
-}
-.alert-title small {
-  text-wrap: balance;
-}
-.alert-date {
-  text-align: right;
-}
-.alert-date strong {
-  font-size: 13px;
-}
-.alertrow small,
-.overviewrow small {
-  margin-top: 3px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.alertrow > svg,
-.overviewrow > svg {
-  color: var(--muted);
-  width: 16px;
-  transition: transform 150ms ease;
-}
-.alertrow:hover > svg,
-.overviewrow:hover > svg {
-  transform: translateX(2px);
-  color: var(--ink);
-}
-.glyph {
-  width: 37px;
-  height: 37px;
-  border-radius: 9px;
-  background: var(--soft);
-  color: var(--ink);
-}
-.glyph svg {
-  width: 19px;
-  height: 19px;
-}
-.action .glyph,
-.evidence .glyph,
-.request-card .glyph {
-  background: var(--warm);
-  color: var(--warn);
-}
-.overview {
-  margin-top: 26px;
-}
-.records,
-.doc-list {
-  margin-top: 13px;
-}
-.records {
-  container-type: inline-size;
-}
-.overviewrow {
-  font-size: 13px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr) 28px 16px;
-}
-.overviewrow > svg {
-  grid-column: 4;
-}
-.overviewrow .badge {
-  justify-self: end;
-}
-.row-title strong {
-  font-size: 14px;
-}
-.row-status {
-  flex: 1.1;
-  font-weight: 400;
-}
-.count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.6;
-  min-width: 20px;
-  border-radius: 6px;
-  vertical-align: middle;
-  padding-inline: 4px;
-}
-.clear,
-.callout {
-  padding: 13px 16px;
-  border-radius: 11px;
-  margin: 10px 0;
-  font-size: 13px;
-}
-.clear {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  background: var(--soft);
-  border-color: var(--line);
-}
-.callout {
-  background: var(--warm);
-  color: var(--warn);
-}
-.failure {
+  // src/ui/styles/case.css
+  var case_default = `.failure {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -18987,167 +18434,634 @@ button.danger:enabled:hover {
 .versions h4 {
   margin-top: 6px;
 }
-.timeline-filters {
-  flex-wrap: wrap;
+`;
+
+  // src/ui/styles/chrome.css
+  var chrome_default = `.brandmark,
+.glyph,
+.empty-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
 }
-.timeline-filters button {
-  flex: auto;
-  gap: 5px;
+.brandmark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--on-primary);
+  background: var(--primary);
+  box-shadow: var(--shadow-xs);
 }
-.timeline-filters span {
+header .subtle:hover:enabled,
+.rail-nav .subtle:hover:enabled {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--ink);
+}
+header .line {
+  gap: 6px;
+}
+header .subtle:last-child {
+  margin-left: 3px;
+}
+footer {
+  font-size: 11px;
+}
+footer span,
+footer a,
+.settings-footer a,
+.today,
+.kicker,
+.text-link,
+.delivery a,
+.fresh summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.footer-meta {
+  gap: 10px;
+}
+.footer-link {
+  margin: 0;
+  color: var(--muted);
+  text-decoration: none;
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 2px 5px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
 }
-.timeline-help,
-.timeline-empty {
+.footer-link:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.footer-link svg {
+  width: 14px;
+  height: 14px;
+}
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.settings-footer .line {
+  gap: 6px;
+}
+.settings-footer .footer-link {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.copy-inline {
+  min-height: 24px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.copy-inline svg {
+  width: 13px;
+  height: 13px;
+}
+.copy-inline:enabled:hover {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: transparent;
+}
+.source-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.copy-json {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.copy-json svg {
+  width: 14px;
+  height: 14px;
+}
+button[data-copied="true"],
+button[data-copied="true"]:enabled:hover {
+  color: var(--success);
+}
+button.primary[data-copied="true"],
+button.primary[data-copied="true"]:enabled:hover {
+  color: var(--on-primary);
+}
+.overview-tools {
+  gap: 8px;
+}
+.mark-all {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.mark-all svg {
+  width: 14px;
+  height: 14px;
+}
+button > svg,
+footer svg,
+.today svg,
+.kicker svg,
+.tools svg,
+.delivery svg,
+.text-link svg,
+.fresh svg {
+  width: 16px;
+  height: 16px;
+}
+.rail-nav {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 17px;
+  flex-direction: column;
+}
+.rail-nav button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-inline: 12px;
+}
+.rail-nav button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.rail-label {
+  font-weight: 500;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding: 18px 11px 9px;
+}
+.rail-label span {
+  font-size: 11px;
+}
+.rail-name {
+  flex: 1;
+}
+.rail-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 8px;
+  background: var(--success);
+  flex: none;
+  align-self: flex-start;
+  margin-top: 5px;
+}
+.rail-dot.failed {
+  background: #e29a35;
+}
+.rail-dot.pending {
+  background: var(--blue);
+}
+.rail-dot.archived {
+  background: var(--muted);
+}
+.case-link:hover:enabled {
+  border-color: var(--line);
+  background: var(--card);
+}
+.today {
   font-size: 13px;
-  margin-top: 12px;
+  color: var(--muted);
+  font-weight: 500;
 }
-.timeline-empty {
+.page-heading {
+  margin-bottom: 16px;
+}
+.agenda,
+.records,
+.doc-list,
+.revision,
+.slab,
+.clear {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.agenda,
+.records,
+.doc-list {
+  overflow: hidden;
+}
+.alertrow,
+.overviewrow,
+.doc-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 15px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  justify-content: flex-start;
+}
+.alertrow + .alertrow,
+.overviewrow + .overviewrow,
+.doc-row + .doc-row {
+  box-shadow: inset 0 1px var(--line);
+}
+.alertrow:focus-visible,
+.overviewrow:focus-visible,
+.tabs button:focus-visible,
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+.alert-title,
+.row-title {
+  flex: 1;
+}
+.alert-title small {
+  text-wrap: balance;
+}
+.alert-date {
+  text-align: right;
+}
+.alert-date strong {
+  font-size: 13px;
+}
+.alertrow small,
+.overviewrow small {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.alertrow > svg,
+.overviewrow > svg {
+  color: var(--muted);
+  width: 16px;
+  transition: transform 150ms ease;
+}
+.alertrow:hover > svg,
+.overviewrow:hover > svg {
+  transform: translateX(2px);
+  color: var(--ink);
+}
+.glyph {
+  width: 37px;
+  height: 37px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.glyph svg {
+  width: 19px;
+  height: 19px;
+}
+.action .glyph,
+.evidence .glyph,
+.request-card .glyph {
+  background: var(--warm);
+  color: var(--warn);
+}
+.overview {
+  margin-top: 26px;
+}
+.records,
+.doc-list {
+  margin-top: 13px;
+}
+.records {
+  container-type: inline-size;
+}
+.overviewrow {
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr) 28px 16px;
+}
+.overviewrow > svg {
+  grid-column: 4;
+}
+.overviewrow .badge {
+  justify-self: end;
+}
+.row-title strong {
+  font-size: 14px;
+}
+.row-status {
+  flex: 1.1;
+  font-weight: 400;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  min-width: 20px;
+  border-radius: 6px;
+  vertical-align: middle;
+  padding-inline: 4px;
+}
+.clear,
+.callout {
+  padding: 13px 16px;
+  border-radius: 11px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.clear {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--muted);
-  background: var(--soft);
-  border-radius: 10px;
-  padding: 16px;
-}
-.timeline {
-  list-style: none;
-  padding: 0 0 0 8px;
-  margin: 23px 0 0;
-}
-.timeline li {
-  --dot: var(--ink);
-  --halo: var(--soft);
-  position: relative;
-  border-left: 2px solid var(--line);
-  padding: 0 0 22px 22px;
-}
-.timeline li[data-observed="true"] {
-  --dot: var(--blue);
-  --halo: var(--cool);
-}
-.timeline li[data-kind="office"] {
-  --dot: var(--warn);
-  --halo: var(--warm);
-}
-.timeline li:last-child {
-  border-color: transparent;
-  padding-bottom: 0;
-}
-.timeline li::before {
-  position: absolute;
-  content: "";
-  left: -6px;
-  top: 6px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--dot);
-  box-shadow: 0 0 0 4px var(--halo);
-}
-.timeline-meta {
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-.event-stamp {
-  font-variant-numeric: tabular-nums;
-}
-.utc-time {
-  display: inline-block;
-  margin-inline-start: 7px;
-  padding: 1px 5px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 400;
-}
-.timeline details > small {
-  margin-top: 8px;
-}
-.timeline-type {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--dot);
-  background: var(--halo);
-  border-radius: 6px;
-  padding: 2px 7px;
-}
-.timeline h4 {
-  margin: 6px 0 3px;
-  line-height: 1.4;
-}
-.timeline code {
   color: var(--ink);
   background: var(--soft);
-  padding: 3px 6px;
-  border-radius: 5px;
-  white-space: normal;
+  border-color: var(--line);
 }
-.timeline p {
-  margin: 3px 0;
-  font-size: 13px;
+.callout {
+  background: var(--warm);
+  color: var(--warn);
 }
-.timeline small + small {
-  margin-top: 3px;
+`;
+
+  // src/ui/styles/forms.css
+  var forms_default = `.editor {
+  gap: 22px;
 }
-.timeline details {
-  font-size: 12px;
-  margin-top: 5px;
+.editor h4 {
+  margin-bottom: 8px;
 }
-.timeline dl {
-  background: var(--soft);
+.editor label + small {
+  margin-top: 6px;
+}
+.preferences {
+  max-width: 720px;
+  gap: 18px;
+}
+.settings-group,
+.settings-data {
   border: 1px solid var(--line);
-  margin-top: 7px;
-  border-radius: 10px;
-  padding: 4px 14px;
-  font-variant-numeric: tabular-nums;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  padding-inline: 18px;
 }
-.timeline dl > div {
-  display: grid;
-  grid-template-columns: minmax(110px, 26%) 1fr;
-  gap: 10px;
-  padding: 8px 0;
+.settings-group > * {
+  padding-block: 14px;
 }
-.timeline dl > div + div {
+.settings-group > * + * {
   border-top: 1px solid var(--line);
 }
-@media (max-width: 600px) {
-  .timeline-meta:has(.event-stamp) {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: start;
+.settings-group label,
+.settings-data {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-group select {
+  width: min(48%, 170px);
+  flex: none;
+  margin: 0;
+  cursor: pointer;
+}
+.settings-group small {
+  margin-top: 4px;
+  max-width: 64ch;
+  padding-right: 44px;
+}
+.settings-group label:has(input) {
+  cursor: pointer;
+}
+.settings-group input[role="switch"] {
+  flex: none;
+  order: 1;
+  cursor: pointer;
+  margin: 0;
+}
+@media (forced-colors: none) {
+  .settings-group input[role="switch"] {
+    appearance: none;
+    width: 34px;
+    height: 20px;
+    padding: 2px;
+    border: none;
+    background: color-mix(in srgb, var(--ink) 12%, var(--line));
+    border-radius: 999px;
   }
-  .stamp-separator {
-    display: none;
-  }
-  .event-stamp time,
-  .event-stamp .utc-time {
+  .settings-group input[role="switch"]::before {
+    content: "";
     display: block;
-    width: fit-content;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--shadow-sm);
   }
-  .event-stamp .utc-time {
-    margin: 3px 0;
+  .settings-group input[role="switch"]:checked {
+    background: var(--primary);
   }
-  .timeline dl > div {
-    grid-template-columns: 1fr;
-    gap: 1px;
-  }
-  .timeline li {
-    padding-left: 17px;
-  }
-  .timeline-filters {
-    width: 100%;
-  }
-  .timeline-filters button {
-    padding-inline: 6px;
-    gap: 3px;
+  .settings-group input[role="switch"]:checked::before {
+    background: var(--on-primary);
+    transform: translateX(14px);
   }
 }
-@media (max-width: 900px) {
+@media (prefers-reduced-motion: no-preference) {
+  .settings-group input[role="switch"]::before {
+    transition: transform 130ms ease;
+  }
+}
+.settings-data {
+  padding-block: 16px;
+  flex-wrap: wrap;
+}
+.settings-data p {
+  flex: 1 1 290px;
+  margin: 0;
+  font-size: 13px;
+}
+.editor .personal {
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  border-radius: var(--radius-lg);
+}
+.personal summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  padding: 14px 16px;
+  border-radius: 11px;
+}
+.personal[open] summary {
+  border-radius: 11px 11px 0 0;
+}
+.personal summary:hover {
+  background: var(--soft);
+}
+.personal summary::-webkit-details-marker {
+  display: none;
+}
+.personal summary small {
+  margin-left: auto;
+}
+.personal[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.personal-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 16px;
+  padding: 6px 16px 16px;
+}
+.reminder {
+  grid-column: 1 / -1;
+}
+.reminder input {
+  max-width: 220px;
+}
+.tools {
+  padding-bottom: 10px;
+}
+.sources,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.sources > div {
+  display: grid;
+  align-content: start;
+  color: var(--muted);
+  font-size: 11.5px;
+  gap: 2px;
+}
+.sources .fail,
+.fail {
+  color: var(--warn);
+}
+.tabs,
+.filters {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+  overflow: auto;
+}
+.tabs {
+  margin-top: 17px;
+}
+.tabs button,
+.filters button {
+  flex: none;
+  padding: 5px 12px;
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  font-weight: 500;
+}
+.filters button {
+  padding: 4px 10px;
+  min-height: 28px;
+  font-size: 12px;
+}
+.tabs button:enabled:hover,
+.filters button:enabled:hover {
+  color: var(--ink);
+  border-color: transparent;
+}
+.tabs button[aria-pressed="true"],
+.filters button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.status,
+.slab {
+  padding: 17px;
+  border-radius: 12px;
+}
+.status {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  padding: 19px 21px;
+}
+.status h3 {
+  font-size: 19px;
+  margin-top: 7px;
+}
+.status p {
+  color: var(--muted);
+}
+.kicker {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.facts {
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin-top: 9px;
+}
+.facts > div {
+  border-top: 1px solid var(--line);
+  padding: 10px 5px 10px 0;
+}
+dd {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.slab {
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.slab button,
+details {
+  margin-top: 8px;
+}
+summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 500;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details:not(.personal, .fresh) > summary::after {
+  display: inline-block;
+  content: "";
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px 3px 9px;
+  transform: rotate(45deg);
+}
+details[open]:not(.personal, .fresh) > summary::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+`;
+
+  // src/ui/styles/responsive.css
+  var responsive_default = `@media (max-width: 900px) {
   .canvas {
     grid-template-columns: 218px minmax(0, 1fr);
   }
@@ -19460,6 +19374,229 @@ button.danger:enabled:hover {
 }
 `;
 
+  // src/ui/styles/timeline.css
+  var timeline_default = `.timeline-actions {
+  gap: 8px;
+}
+.share-toggle {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.share-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.share-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+}
+.share-bar {
+  gap: 10px;
+}
+.share-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.share-zone select {
+  width: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.share-copy {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.share-copy svg {
+  width: 14px;
+  height: 14px;
+}
+.share-box button.share-copy {
+  margin-top: 0;
+}
+.share-preview {
+  margin: 12px 0 8px;
+  max-height: 280px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.timeline-filters {
+  flex-wrap: wrap;
+}
+.timeline-filters button {
+  flex: auto;
+  gap: 5px;
+}
+.timeline-filters span {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-help,
+.timeline-empty {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.timeline-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 16px;
+}
+.timeline {
+  list-style: none;
+  padding: 0 0 0 8px;
+  margin: 23px 0 0;
+}
+.timeline li {
+  --dot: var(--ink);
+  --halo: var(--soft);
+  position: relative;
+  border-left: 2px solid var(--line);
+  padding: 0 0 22px 22px;
+}
+.timeline li[data-observed="true"] {
+  --dot: var(--blue);
+  --halo: var(--cool);
+}
+.timeline li[data-kind="office"] {
+  --dot: var(--warn);
+  --halo: var(--warm);
+}
+.timeline li:last-child {
+  border-color: transparent;
+  padding-bottom: 0;
+}
+.timeline li::before {
+  position: absolute;
+  content: "";
+  left: -6px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 4px var(--halo);
+}
+.timeline-meta {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.event-stamp {
+  font-variant-numeric: tabular-nums;
+}
+.utc-time {
+  display: inline-block;
+  margin-inline-start: 7px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.timeline details > small {
+  margin-top: 8px;
+}
+.timeline-type {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dot);
+  background: var(--halo);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.timeline h4 {
+  margin: 6px 0 3px;
+  line-height: 1.4;
+}
+.timeline code {
+  color: var(--ink);
+  background: var(--soft);
+  padding: 3px 6px;
+  border-radius: 5px;
+  white-space: normal;
+}
+.timeline p {
+  margin: 3px 0;
+  font-size: 13px;
+}
+.timeline small + small {
+  margin-top: 3px;
+}
+.timeline details {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.timeline dl {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  margin-top: 7px;
+  border-radius: 10px;
+  padding: 4px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.timeline dl > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 26%) 1fr;
+  gap: 10px;
+  padding: 8px 0;
+}
+.timeline dl > div + div {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .timeline-meta:has(.event-stamp) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+  .stamp-separator {
+    display: none;
+  }
+  .event-stamp time,
+  .event-stamp .utc-time {
+    display: block;
+    width: fit-content;
+  }
+  .event-stamp .utc-time {
+    margin: 3px 0;
+  }
+  .timeline dl > div {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .timeline li {
+    padding-left: 17px;
+  }
+  .timeline-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .timeline-filters {
+    width: 100%;
+  }
+  .timeline-filters button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}
+`;
+
   // src/main.tsx
   function accountPage() {
     return location.origin === origin && /^\/account(?:\/|$)/.test(location.pathname) && !/\/(?:sign[-_]?out|logout|sign[-_]?in|login)(?:\/|$)/i.test(location.pathname);
@@ -19470,7 +19607,15 @@ button.danger:enabled:hover {
     host.id = "caseledger";
     const shadow = host.attachShadow({ mode: "open" });
     const style = document.createElement("style");
-    style.textContent = theme_default + styles_default;
+    style.textContent = [
+      theme_default,
+      base_default,
+      forms_default,
+      chrome_default,
+      case_default,
+      timeline_default,
+      responsive_default
+    ].join("\n");
     const panel = document.createElement("div");
     shadow.append(style, panel);
     let probe;

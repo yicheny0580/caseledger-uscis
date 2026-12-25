@@ -1,7 +1,6 @@
 import { createContext } from 'preact'
 import { useContext, useEffect, useRef, useState } from 'preact/hooks'
-import { defaults, type Entry, form } from '../domain/model'
-import { safeForm } from '../domain/report'
+import { defaults, type Entry, form, safeForm } from '../domain/model'
 import { language } from '../domain/summary'
 import { copyText } from '../services/files'
 export const PreferencesContext = createContext(defaults)
@@ -52,6 +51,7 @@ const icons = {
   eyeOff:
     'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49 M14.084 14.158a3 3 0 0 1-4.242-4.242 M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143 M2 2l20 20',
   copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
+  share: 'M12 3v12 M8 7l4-4 4 4 M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
 }
 export function Icon({ name }: { name: keyof typeof icons }) {
   return (

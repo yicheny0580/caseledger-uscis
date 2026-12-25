@@ -15,14 +15,14 @@ CaseLedger runs strictly inside your signed-in `my.uscis.gov` tab. It never send
 ## What is saved in your browser
 
 - **Local database (`IndexedDB` → `CaseLedger`):** Stores saved receipt numbers, nicknames, groups, inquiry dates, validated case fields, event observation times, previous statuses, reported offices, historical document metadata, a change journal, and your preferences.
-  - Because the journal tracks changes over time, it can retain earlier status text, tracking numbers, and field values after USCIS updates or removes them. Private exports include this history.
+  - Because the journal tracks changes over time, it can retain earlier status text, tracking numbers, and field values after USCIS updates or removes them.
   - Unmodeled raw response fields stay in tab memory only and are cleared when the tab closes.
 - **Shared browser profiles:** Data is stored unencrypted per browser profile for `my.uscis.gov`. Anyone signed into USCIS in the same browser profile can see saved CaseLedger records—use a separate browser profile for each account.
 - **Sign-out & notifications:** Signing out closes the panel, removes portal office badges, and cancels in-flight requests, but leaves saved local records intact until you erase them. Portal office badges read local data only. Desktop notifications use a generic message with no case details.
 
 ## Privacy mode and deleting data
 
-- **Privacy mode:** Hides office badges on `my.uscis.gov` and conceals receipt numbers, offices, USPS tracking links, and free text inside the panel. Keep in mind that the underlying myUSCIS page remains visible, text typed into **Add case** remains visible, and masked reports still contain form codes, dates, flags, and counts—always review before sharing.
+- **Privacy mode:** Hides office badges on `my.uscis.gov` and conceals receipt numbers, offices, USPS tracking links, and free text inside the panel. Keep in mind that the underlying myUSCIS page remains visible, text typed into **Add case** remains visible, and shared timelines still contain form codes, dates, API events, and reported offices—always review before sharing.
 - **Remove a single case:** Deletes that case and its history, storing only a local SHA-256 hash so auto-add will not re-add it automatically. (A known receipt can still be matched against that hash; adding the receipt back manually removes the hash.)
 - **Erase everything:** **Settings → Erase everything** clears all saved cases, history, and removal hashes, resets preferences, and turns auto-add off. Files you already downloaded and external calendar reminders stay on your device. Clearing browser site data for `my.uscis.gov` also clears all origin storage and signs you out.
 

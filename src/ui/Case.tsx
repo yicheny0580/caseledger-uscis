@@ -481,7 +481,7 @@ export function Case({
             )}
           </nav>
           {tab === 0 && !missing && <Details row={row} now={now} />}
-          {tab === 1 && <Timeline row={row} />}
+          {tab === 1 && <Timeline row={row} now={now} />}
           {tab === 2 && <Documents row={row} />}
           {tab === 3 && !hide && (
             <>

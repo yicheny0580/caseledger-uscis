@@ -103,3 +103,7 @@ export function filed(entry: Entry) {
 export function form(entry: Entry) {
   return entry.detail.last?.value.formType || entry.status.last?.value.formType
 }
+export function safeForm(entry: Entry) {
+  const code = form(entry) ?? ''
+  return /^[A-Z]{1,2}-\d{2,4}[A-Z]{0,2}$/.test(code) ? code : undefined
+}

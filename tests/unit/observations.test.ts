@@ -11,7 +11,6 @@ import {
   officeLabel,
   reportedOffice,
 } from '../../src/domain/observations'
-import { report } from '../../src/domain/report'
 import { type Detail, type Documents, detail } from '../../src/domain/schema'
 import { actions } from '../../src/domain/summary'
 import { timeline } from '../../src/domain/timeline'
@@ -93,10 +92,6 @@ it('retains both versions by ID or a unique filename, even with other files of t
   expect(documentChanges([a, a], [a])).toEqual([
     { kind: 'documentMissing', before: 'same.pdf', document: { previous: a } },
   ])
-  const privateJson = JSON.stringify(report([second], true))
-  expect(privateJson).toContain('"contentId":"A"')
-  expect(privateJson).toContain('"contentId":"C"')
-  expect(JSON.stringify(report([second], false))).not.toMatch(/contentId|same.pdf|sample-event/)
 })
 
 it('keeps different sources and ambiguous filename matches separate', () => {

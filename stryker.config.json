@@ -1,7 +1,7 @@
 {
   "mutate": [
     "src/domain/changes.ts",
-    "src/domain/report.ts",
+    "src/domain/share.ts",
     "src/domain/observations.ts",
     "src/domain/documents.ts",
     "src/domain/delivery.ts"

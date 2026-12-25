@@ -3,8 +3,9 @@ import { type DateValue, type Locale, parseDate, stamp, when } from '../domain/d
 import { label } from '../domain/fields'
 import { fieldText } from '../domain/labels'
 import type { Entry } from '../domain/model'
+import { type ShareZone, shareTimeline, shareZones } from '../domain/share'
 import { type EventTime, type TimelineRow, timeline } from '../domain/timeline'
-import { Icon, usePrefs } from './common'
+import { CopyButton, Icon, usePrefs } from './common'
 
 function precise(value: DateValue, lang: Locale) {
   const parsed = parseDate(value)
@@ -165,10 +166,16 @@ function Item({ item }: { item: TimelineRow }) {
 }
 
 type Filter = 'all' | 'changes' | 'events' | 'offices'
-export function Timeline({ row }: { row: Entry }) {
+export function Timeline({ row, now }: { row: Entry; now: Date }) {
   const { t, lang, hide } = usePrefs()
   const [filter, setFilter] = useState<Filter>('all')
+  const [sharing, setSharing] = useState(false)
+  const [zone, setZone] = useState<ShareZone>('UTC')
   const items = useMemo(() => timeline(row, lang), [row, lang])
+  const shared = useMemo(
+    () => (sharing && !hide ? shareTimeline(row, { lang, zone, now }) : ''),
+    [sharing, hide, row, lang, zone, now],
+  )
   // Keep the existing privacy boundary. Only change labels and local check
   // times are safe to display when the account records are concealed.
   const changes = items.filter((item) => item.change)
@@ -193,20 +200,62 @@ export function Timeline({ row }: { row: Entry }) {
       <div class="line spread">
         <h3>{t('Case timeline', 'Cronología del caso')}</h3>
         {!hide && (
-          <div class="filters timeline-filters">
-            {filters.map((f) => (
-              <button
-                type="button"
-                key={f.key}
-                aria-pressed={f === current}
-                onClick={() => setFilter(f.key)}
-              >
-                {f.name} <span>{f.rows.length}</span>
-              </button>
-            ))}
+          <div class="line timeline-actions">
+            <button
+              type="button"
+              class="subtle share-toggle"
+              aria-expanded={sharing}
+              aria-pressed={sharing}
+              onClick={() => setSharing((v) => !v)}
+            >
+              <Icon name="share" />
+              {t('Share timeline', 'Compartir cronología')}
+            </button>
+            <div class="filters timeline-filters">
+              {filters.map((f) => (
+                <button
+                  type="button"
+                  key={f.key}
+                  aria-pressed={f === current}
+                  onClick={() => setFilter(f.key)}
+                >
+                  {f.name} <span>{f.rows.length}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
+      {sharing && !hide && (
+        <div class="slab share-box">
+          <div class="line spread share-bar">
+            <label class="share-zone">
+              <span>{t('Time zone', 'Zona horaria')}</span>
+              <select value={zone} onChange={(e) => setZone(e.currentTarget.value as ShareZone)}>
+                {shareZones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {t(z.label[0], z.label[1])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <CopyButton
+              value={shared}
+              label={t('Copy timeline', 'Copiar cronología')}
+              copiedLabel={t('Copied', 'Copiado')}
+              text={t('Copy', 'Copiar')}
+              class="primary share-copy"
+            />
+          </div>
+          <pre class="share-preview">{shared}</pre>
+          <small>
+            {t(
+              'Receipt numbers, names, filenames, free text, and internal IDs are omitted.',
+              'Se omiten números de recibo, nombres, archivos, texto libre e identificadores internos.',
+            )}
+          </small>
+        </div>
+      )}
       <p class="timeline-help">
         {hide
           ? t(

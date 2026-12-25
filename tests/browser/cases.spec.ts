@@ -252,11 +252,11 @@ test('untrusted response markup stays text and privacy mode conceals it everywhe
   await site.button('Settings').click()
   await site.ui.getByLabel('Privacy mode').check()
   await site.ui.locator('aside .case-link').click()
-  for (const name of ['Overview', 'Timeline', 'Documents', 'Print & export']) {
+  for (const name of ['Overview', 'Timeline', 'Documents']) {
     await site.button(name).click()
     await expect(site.ui.getByRole('dialog')).not.toContainText(/PRIVATE|IOE0000000001/)
   }
-  await expect(site.ui.getByLabel('Include private case data')).toHaveCount(0)
+  await expect(site.button('Share timeline')).toHaveCount(0)
 })
 
 for (const code of [401, 403]) {

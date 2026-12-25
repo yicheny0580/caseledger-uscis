@@ -549,7 +549,6 @@ input[type="checkbox"] {
 }
 
 .status,
-.preview,
 .slab {
   padding: 17px;
   border-radius: 12px;
@@ -586,8 +585,7 @@ dd {
   font-weight: 600;
   margin-top: 2px;
 }
-.slab,
-.preview {
+.slab {
   border: 1px solid var(--line);
   margin-top: 10px;
 }
@@ -617,11 +615,6 @@ details:not(.personal, .fresh) > summary::after {
 details[open]:not(.personal, .fresh) > summary::after {
   transform: rotate(225deg);
   margin-bottom: 0;
-}
-.preview article {
-  padding: 16px 0;
-  margin-top: 12px;
-  border-top: 1px solid var(--line);
 }
 
 .brandmark,
@@ -735,6 +728,10 @@ footer a,
 button[data-copied="true"],
 button[data-copied="true"]:enabled:hover {
   color: var(--success);
+}
+button.primary[data-copied="true"],
+button.primary[data-copied="true"]:enabled:hover {
+  color: var(--on-primary);
 }
 .overview-tools {
   gap: 8px;
@@ -1310,6 +1307,62 @@ button.danger:enabled:hover {
 .versions h4 {
   margin-top: 6px;
 }
+.timeline-actions {
+  gap: 8px;
+}
+.share-toggle {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.share-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.share-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+}
+.share-bar {
+  gap: 10px;
+}
+.share-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.share-zone select {
+  width: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.share-copy {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.share-copy svg {
+  width: 14px;
+  height: 14px;
+}
+.share-box button.share-copy {
+  margin-top: 0;
+}
+.share-preview {
+  margin: 12px 0 8px;
+  max-height: 280px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
 .timeline-filters {
   flex-wrap: wrap;
 }
@@ -1461,6 +1514,10 @@ button.danger:enabled:hover {
   }
   .timeline li {
     padding-left: 17px;
+  }
+  .timeline-actions {
+    width: 100%;
+    justify-content: space-between;
   }
   .timeline-filters {
     width: 100%;

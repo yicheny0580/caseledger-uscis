@@ -30,6 +30,7 @@ By default, CaseLedger automatically saves receipts listed on your account page 
 - **Overview** shows USCIS status wording (in English or Spanish when supplied), filing details, jurisdiction, a quick copy button beside the receipt number, and when each data source last succeeded. Failed sources keep their last saved data with a warning.
 - **Record updated** shows the case-level update time (`updatedAtTimestamp`, falling back to `updatedAt`) along with its relative age, which can change even when the visible status wording does not.
 - **Timeline** merges USCIS records and locally observed changes chronologically:
+  - **Share timeline** opens a clean, neutral plain-text preview (with UTC and US time zone options) ready to copy and share—including milestones, API events, silent record updates, and reported office changes while omitting receipt numbers, names, filenames, free text, and internal IDs.
   - **Events** sort by the latest USCIS activity. Expand **Record details** to see the title source (matching case status or NIEM fallback), when CaseLedger first saw the event, and the raw USCIS timestamps and IDs.
   - **Changes** lists additions, revisions, and disappearances between successful checks with field-by-field diffs. **Mark seen** clears unread badges without deleting history.
 
@@ -46,9 +47,7 @@ By default, CaseLedger automatically saves receipts listed on your account page 
 - **Archive** pauses checks while keeping saved history. **Remove** deletes the local record and keeps that receipt excluded from auto-add until you add it back via **Add case**.
 - Correcting a receipt number starts a clean history after confirmation.
 
-### Print, export, and privacy
-- **Print & export** opens in **masked summary** mode by default. Enabling private data includes names, receipt numbers, filenames, and full history—review before sharing.
-- JSON exports are read-only records for your files (there is no import feature).
+### Privacy and data
 - **Privacy mode** (accessible in one click via the eye icon in the header or in **Settings**) conceals identifiers, portal office badges, USPS tracking links, and free text across the panel.
 - **Settings → Erase everything** wipes all saved cases, history, and removal exclusions, resets preferences, and leaves auto-add off.
 

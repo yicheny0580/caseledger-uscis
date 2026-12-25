@@ -215,3 +215,64 @@ test('the latest record activity leads, identical times collapse and cross-day U
   await page.setViewportSize({ width: 320, height: 740 })
   expect(await site.ui.locator('main').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
 })
+
+test('share timeline previews neutral output, switches UTC and US time zones, copies safely, and hides in privacy mode', async ({
+  site,
+  page,
+}) => {
+  await page.clock.setFixedTime('2026-08-10T15:00:00Z')
+  await page.addInitScript(() => {
+    const writes: string[] = []
+    ;(window as unknown as { __copied?: string[] }).__copied = writes
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          writes.push(text)
+        },
+      },
+    })
+  })
+  site.source.detail.elisChannelType = 'Lockbox'
+  site.source.detail.updatedAtTimestamp = '2026-08-09T20:45:00Z'
+  await site.open()
+  await site.add(receipt, 'PRIVATE ALIAS')
+  await expect(site.button('Refresh')).toBeEnabled()
+  site.source.status.jurisdiction = 'NSC'
+  site.source.status.jurisdictionDescription = 'Nebraska Service Center'
+  await site.button('Refresh').click()
+  await expect(site.button('Refresh')).toBeEnabled()
+
+  await site.button('Timeline').click()
+  await site.button('Share timeline').click()
+  const preview = site.ui.locator('.share-preview')
+  await expect(preview).toContainText('Form I-485 · Lockbox')
+  await expect(preview).toContainText('Last API update: 2026-08-09 20:45 UTC')
+  await expect(preview).toContainText(
+    'Reported office changed: National Benefits Center (NBC) → Nebraska Service Center (NSC)',
+  )
+  await expect(preview).toContainText('API record updated (no status change)')
+  await expect(preview).not.toContainText(/IOE0000000001|PRIVATE|CaseLedger|test-file|sample-event/)
+
+  const zone = site.ui.getByLabel('Time zone')
+  await zone.selectOption('America/New_York')
+  await expect(preview).toContainText('Last API update: 2026-08-09 16:45 EDT')
+  await zone.selectOption('America/Los_Angeles')
+  await expect(preview).toContainText('Last API update: 2026-08-09 13:45 PDT')
+
+  await site.button('Copy timeline').click()
+  await expect(site.button('Copied')).toBeVisible()
+  const copied = await page.evaluate(
+    () => (window as unknown as { __copied?: string[] }).__copied ?? [],
+  )
+  expect(copied).toHaveLength(1)
+  expect(copied[0]).toContain('Last API update: 2026-08-09 13:45 PDT')
+  expect(copied[0]).not.toContain(receipt)
+
+  await page.setViewportSize({ width: 320, height: 740 })
+  expect(await site.ui.locator('main').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+
+  await site.button('Hide private details').click()
+  await expect(preview).toHaveCount(0)
+  await expect(site.button('Share timeline')).toHaveCount(0)
+})

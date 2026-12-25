@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { expect, it } from 'vitest'
 import { diff, reconcile } from '../../src/domain/changes'
 import { blank, type Readings, unread } from '../../src/domain/model'
-import { report } from '../../src/domain/report'
+import { initialOffice } from '../../src/domain/observations'
 import { type Detail, endpoints, type Status } from '../../src/domain/schema'
 import { timeline } from '../../src/domain/timeline'
 import { receipt, sample } from '../data'
@@ -102,8 +102,6 @@ it('records code-only office changes, name changes and returns across unavailabl
   ])
   expect(rows.every((r) => !r.date && !r.unread)).toBe(true)
   expect(diff(back, read())).toEqual([])
-  expect(JSON.stringify(report([back], false))).not.toMatch(/Nebraska|NSC|NBC/)
-  expect(JSON.stringify(report([back], true))).toContain('Nebraska Service Center (NSC)')
   const codeOnly = reconcile(
     a,
     read({}, { jurisdiction: 'ABC', jurisdictionDescription: null }),
@@ -127,16 +125,15 @@ it('recovers existing office changes without inventing a first report or a trans
   expect(timeline(old, 'en').filter((r) => r.kind === 'office')).toMatchObject([
     { description: 'NSC → NBC', observedAt: 8 },
   ])
-  expect(report([old], true)[0]).toMatchObject({ record: { initialOffice: undefined } })
-  expect(report([{ ...old, journal: [] }], true)[0]).toMatchObject({
-    record: { initialOffice: { at: 10, value: 'National Benefits Center (NBC)' } },
+  expect(initialOffice(old)).toBeUndefined()
+  expect(initialOffice({ ...old, journal: [] })).toEqual({
+    at: 10,
+    value: 'National Benefits Center (NBC)',
   })
   const initial = start(read({}, { jurisdiction: undefined, jurisdictionDescription: undefined }))
   expect(timeline(initial, 'es').some((r) => r.kind === 'office')).toBe(false)
   const found = reconcile(initial, read(), 20)
   expect(found.initialOffice).toEqual({ at: 20, value: 'National Benefits Center (NBC)' })
-  expect(report([found], true)[0]).toMatchObject({ record: { initialOffice: found.initialOffice } })
-  expect(report([found], false)[0]).not.toHaveProperty('record')
   expect(timeline(found, 'es').some((r) => r.kind === 'office')).toBe(false)
   expect(unread(found)).toBe(0)
 })

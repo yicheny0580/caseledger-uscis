@@ -12,9 +12,8 @@ import { Icon, Label, PreferencesContext } from './common'
 import { Confirm, Editor, Settings } from './Forms'
 import { Overview } from './Overview'
 import { Receipt, ReceiptProvider } from './Receipt'
-import { Report } from './Report'
 
-type Page = 'home' | 'case' | 'add' | 'edit' | 'remove' | 'settings' | 'erase' | 'report'
+type Page = 'home' | 'case' | 'add' | 'edit' | 'remove' | 'settings' | 'erase'
 type Route = { page: Page; active?: string; archived: boolean; group: string }
 type Alert = 'storage' | 'busy'
 type Props = { found: string[]; signOut: () => void }
@@ -242,7 +241,6 @@ export function App({ found, signOut }: Props) {
           }}
         />
       )
-    if (page === 'report') return <Report rows={all} selected={row?.id} />
     if (page === 'add' || (page === 'edit' && row)) {
       const old = page === 'edit' ? row : undefined
       return (
@@ -357,16 +355,6 @@ export function App({ found, signOut }: Props) {
                         <span>{t('Refresh all', 'Actualizar todo')}</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      class="subtle"
-                      onClick={() => setPage('report')}
-                      disabled={!all.length}
-                      aria-label={t('Print & export', 'Imprimir y exportar')}
-                    >
-                      <Icon name="report" />
-                      <span>{t('Print & export', 'Imprimir y exportar')}</span>
-                    </button>
                     <button
                       type="button"
                       class="subtle"

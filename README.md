@@ -21,7 +21,7 @@ A single-file userscript for the signed-in [myUSCIS account page](https://my.usc
 - **One view for every case:** Surfaces upcoming appointments, action items, evidence deadlines, status updates, and document history in one panel.
 - **100% local to your browser:** Uses your existing signed-in `my.uscis.gov` session—no external server, no password prompt, and no tracking.
 - **Spots quiet changes:** Tracks case update timestamps, reported office changes, and document metadata revisions over time.
-- **Built for privacy:** Includes a one-click Privacy mode for screenshots, masked print/PDF summaries, and full local erasure.
+- **Built for privacy:** Includes a one-click Privacy mode for screenshots, sanitized timeline sharing (with UTC and US time zones), and full local erasure.
 
 ## Install
 

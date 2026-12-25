@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.7
+
+- Added a GitHub repository icon link in the panel footer and **GitHub** / **Report an issue** links in **Settings** (`rel="noopener noreferrer" referrerPolicy="no-referrer"`).
+- Added a one-click **Privacy mode** toggle button in the top header bar, click-to-copy receipt numbers on the Case view, **Copy JSON** actions on the **Source data** tab, **Mark all seen** on the Action center, and relative day ages on **Record updated** and **Filed**.
+- Added release, CI, Greasy Fork installs, license, and `@grant none` badges to `README.md`, updated `docs/USAGE.md` and `docs/PRIVACY.md`, and refreshed all documentation screenshots.
+
 ## 2.0.6
 
 - Switched the bundled userscript to fully unminified source (aliasing Preact's unminified ESM source and emitting readable multi-line CSS) with a dependency provenance banner and automated Greasy Fork compliance checks in `npm run verify`.

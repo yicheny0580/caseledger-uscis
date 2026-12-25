@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.6
+
+- Switched the bundled userscript to fully unminified source (aliasing Preact's unminified ESM source and emitting readable multi-line CSS) with a dependency provenance banner and automated Greasy Fork compliance checks in `npm run verify`.
+- Added an automated `publish-dist` release job that syncs the verified `caseledger.user.js`, `SHA256SUMS`, and `docs/GREASYFORK.md` listing to the append-only `dist` branch for Greasy Fork.
+- Restructured and tightened user and developer documentation (`README.md`, `USAGE.md`, `PRIVACY.md`, `SECURITY.md`, `PUBLISHING.md`, `CONTRIBUTING.md`, `API-SCHEMA.md`).
+
 ## 2.0.5
 
 - Rebranded the project to **CaseLedger** (`caseledger-uscis`, `caseledger.user.js`) with a new ledger icon, clean runtime/storage identifiers (`#caseledger`, `CaseLedger` IndexedDB, `data-caseledger-office`, `caseledger.json`), and refreshed screenshots.

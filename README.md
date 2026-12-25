@@ -19,15 +19,16 @@ A single-file userscript for the signed-in [myUSCIS account page](https://my.usc
 
 ## Install
 
-CaseLedger ships via GitHub Releases as a single file (`caseledger.user.js`).
+CaseLedger ships as a single unminified userscript (`caseledger.user.js`) via GitHub Releases and an auto-synced Greasy Fork listing.
 
 1. **Install a userscript manager you trust.**
    - **Chrome / Edge / Firefox:** [Violentmonkey](https://violentmonkey.github.io/) (open source) or Tampermonkey
    - **Safari:** [Userscripts](https://github.com/quoid/userscripts) (open source)
    - *Tip:* If you previously used upstream CaseLens, disable it first to avoid duplicate overlays or `Alt+U` shortcut conflicts.
-2. **Install CaseLedger.**
-   - Open **[Install `caseledger.user.js`](https://github.com/yicheny0580/caseledger-uscis/releases/latest/download/caseledger.user.js)** to trigger your manager's install prompt and enable automatic updates from GitHub Releases.
-   - Before confirming, verify it only matches `https://my.uscis.gov/account*` and updates from `yicheny0580/caseledger-uscis`. To inspect release notes or verify `SHA256SUMS`, visit [Releases](https://github.com/yicheny0580/caseledger-uscis/releases).
+2. **Install CaseLedger (pick one source).**
+   - **GitHub Releases (canonical, checksum-verifiable):** Open **[Install `caseledger.user.js`](https://github.com/yicheny0580/caseledger-uscis/releases/latest/download/caseledger.user.js)** for automatic updates directly from GitHub Releases. Visit [Releases](https://github.com/yicheny0580/caseledger-uscis/releases) for release notes and `SHA256SUMS`.
+   - **Greasy Fork:** Install from **[CaseLedger on Greasy Fork](https://greasyfork.org/en/scripts/612844-caseledger-unofficial-uscis-case-tracker)** (auto-synced from the same verified release build; updates come from `update.greasyfork.org`).
+   - Before confirming in your manager, verify it only matches `https://my.uscis.gov/account*`, requests `@grant none`, and updates from your chosen source (`yicheny0580/caseledger-uscis` or `update.greasyfork.org`).
 3. **Chrome users — allow user scripts.**
    - Recent Chrome versions block userscripts by default. Open `chrome://extensions`, click **Details** on your userscript manager, and turn on **Allow user scripts**—otherwise the script silently never runs.
 4. **Open myUSCIS.**
@@ -41,7 +42,7 @@ CaseLedger ships via GitHub Releases as a single file (`caseledger.user.js`).
 | [User Guide](docs/USAGE.md) — views, controls, shortcuts, troubleshooting, screenshots | [Security](SECURITY.md) — trust boundaries & private vulnerability reporting |
 | [Privacy & Storage](docs/PRIVACY.md) — network activity, local storage, deletion | [Data Sources & Schema](docs/API-SCHEMA.md) — USCIS endpoints & timeline rules |
 | [Changelog](CHANGELOG.md) — release history | [Contributing](CONTRIBUTING.md) — build from source & test suite |
-| | [Publishing](docs/PUBLISHING.md) — GitHub Releases workflow |
+| | [Publishing](docs/PUBLISHING.md) — GitHub Releases & Greasy Fork sync |
 
 Want to build `dist/caseledger.user.js` from source instead of downloading a release? See [Contributing](CONTRIBUTING.md#quick-start).
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.8
+
+- Added **Share timeline** on the **Timeline** tab: a neutral, non-sensitive plain-text preview and copy flow with **UTC** and US time zone switching (including API events, silent record updates, and reported office changes while omitting receipt numbers, names, filenames, free text, and opaque IDs).
+- Retired the **Print & export** view and header button (and dropped unused `pdfjs-dist`).
+- Fixed service center office badges appearing inside document filenames, status/notice prose, and timeline details; badges now render only in dedicated receipt slots.
+- Split large UI components and stylesheets into focused modules under `src/ui/` and enforced a 400-line cap on source files via Biome (`noExcessiveLinesPerFile`) and `npm run verify`.
+
 ## 2.0.7
 
 - Added a GitHub repository icon link in the panel footer and **GitHub** / **Report an issue** links in **Settings** (`rel="noopener noreferrer" referrerPolicy="no-referrer"`).
